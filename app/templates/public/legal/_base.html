@@ -1,0 +1,13 @@
+{% extends "layouts/dual.html" %}
+{% macro fill(value) %}{% if value %}{{ value }}{% else %}<span class="placeholder">[Për t'u plotësuar]</span>{% endif %}{% endmacro %}
+{% block page_body %}
+<div class="page-heading"><div><span class="eyebrow">INFORMACION LIGJOR</span><h1>{% block legal_title %}{% endblock %}</h1></div></div>
+<div class="legal-draft-banner" role="note"><strong>DRAFT — kërkon rishikim ligjor profesional para lançimit komercial.</strong> Ky dokument përshkruan funksionimin aktual të PostaFlow, por nuk është rishikuar nga një jurist. Fushat e shënuara “[Për t'u plotësuar]” janë ende të pavendosura.</div>
+<article class="surface-card legal-doc">
+  <p class="muted-cell">Përditësuar së fundmi: {{ legal.updated }}</p>
+  {% block legal_body %}{% endblock %}
+  <h2>Kontakti</h2>
+  <p>Ofruesi i shërbimit: {{ fill(legal.entity) }}, NIPT: {{ fill(legal.nipt) }}, adresa: {{ fill(legal.address) }}.</p>
+  <p>Email për çështje privatësie: {{ fill(legal.privacy_email) }}.</p>
+</article>
+{% endblock %}

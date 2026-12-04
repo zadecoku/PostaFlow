@@ -43,6 +43,16 @@ def create_app(config_object=None):
         SMTP_FROM=os.getenv("SMTP_FROM", "").strip(),
         SMTP_USE_TLS=os.getenv("SMTP_USE_TLS", "true").lower() == "true",
         PUBLIC_CONTACT_EMAIL=os.getenv("PUBLIC_CONTACT_EMAIL", "").strip(),
+        # Phase 6.4: notification emails are never transmitted unless explicitly enabled.
+        NOTIFICATION_EMAILS_ENABLED=os.getenv("NOTIFICATION_EMAILS_ENABLED", "false").lower() == "true",
+        APP_BASE_URL=os.getenv("APP_BASE_URL", "").strip(),
+        ORDER_DELAY_DAYS=int(os.getenv("ORDER_DELAY_DAYS", "2")),
+        SHIPMENT_DELAY_DAYS=int(os.getenv("SHIPMENT_DELAY_DAYS", "5")),
+        # Legal draft placeholders: rendered as "[Për t'u plotësuar]" until configured.
+        LEGAL_ENTITY_NAME=os.getenv("LEGAL_ENTITY_NAME", "").strip(),
+        LEGAL_NIPT=os.getenv("LEGAL_NIPT", "").strip(),
+        LEGAL_ADDRESS=os.getenv("LEGAL_ADDRESS", "").strip(),
+        PRIVACY_CONTACT_EMAIL=os.getenv("PRIVACY_CONTACT_EMAIL", "").strip(),
     )
     if config_object:
         app.config.from_object(config_object)
@@ -104,6 +114,26 @@ def create_app(config_object=None):
         db.session.commit()
         click.echo(f"Expired subscriptions: {expired_count}")
 
+    @app.cli.command("generate-notifications")
+    def generate_notifications():
+        from .notification_service import generate_all
+
+        # url_for needs a request context to build internal notification links.
+        with app.test_request_context("/"):
+            created = generate_all()
+        click.echo(f"Notifications created: {created}")
+
+    @app.cli.command("purge-email-outbox")
+    @click.option("--days", default=30, show_default=True, type=click.IntRange(min=0))
+    def purge_email_outbox(days):
+        from datetime import timedelta
+        from .models import EmailOutbox
+
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+        removed = EmailOutbox.query.filter(EmailOutbox.created_at < cutoff).delete(synchronize_session=False)
+        db.session.commit()
+        click.echo(f"Email outbox entries removed: {removed}")
+
     from .auth.routes import auth_bp
     from .dashboard.routes import dashboard_bp
     from .customers.routes import customers_bp
@@ -121,6 +151,10 @@ def create_app(config_object=None):
     from .subscriptions.routes import subscriptions_bp
     from .team.routes import team_bp
     from .settings.routes import settings_bp
+    from .notifications.routes import notifications_bp
+    from .help.routes import help_bp
+    from .support.routes import support_bp
+    from .onboarding.routes import onboarding_bp
     from .tenant import SubscriptionAccessError
     from .subscriptions.service import SubscriptionQuotaError
     app.register_blueprint(public_bp)
@@ -140,6 +174,10 @@ def create_app(config_object=None):
     app.register_blueprint(subscriptions_bp)
     app.register_blueprint(team_bp)
     app.register_blueprint(settings_bp)
+    app.register_blueprint(notifications_bp)
+    app.register_blueprint(help_bp)
+    app.register_blueprint(support_bp)
+    app.register_blueprint(onboarding_bp)
 
     @app.errorhandler(SubscriptionAccessError)
     def handle_subscription_access_error(error):
@@ -173,7 +211,19 @@ def create_app(config_object=None):
             membership_has_permission(membership, "manage_settings")
             if membership else False
         )
+        unread_notifications = 0
+        if membership is not None:
+            from .notification_service import unread_count
+            unread_notifications = unread_count(membership)
+        from flask import request, url_for
+        from .help.content import context_slug
+        help_slug = context_slug(request.blueprint) if request else None
+        contextual_help_url = (
+            url_for("help.article", slug=help_slug) if help_slug else url_for("help.index")
+        )
         return {
+            "contextual_help_url": contextual_help_url,
+            "unread_notifications": unread_notifications,
             "current_business": business,
             "can_manage_subscription": can_manage_subscription,
             "can_manage_team": can_manage_team,

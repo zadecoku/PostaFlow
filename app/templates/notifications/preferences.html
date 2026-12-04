@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Preferencat e njoftimeve — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">QENDRA E NJOFTIMEVE</span><h1>Preferencat e njoftimeve</h1></div>
+  <div class="quick-actions"><a class="btn btn-light" href="{{ url_for('notifications.index') }}"><i data-lucide="arrow-left"></i> Kthehu te njoftimet</a></div>
+</div>
+<section class="surface-card p-4">
+  <p class="text-muted">Zgjidhni cilat njoftime dëshironi të merrni në aplikacion dhe me email. Shfaqen vetëm kategoritë për të cilat keni leje.</p>
+  {% if not emails_enabled %}
+  <div class="alert alert-info">Dërgimi i njoftimeve me email nuk është aktivizuar ende për platformën. Zgjedhja juaj ruhet dhe do të zbatohet kur dërgimi të aktivizohet.</div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-responsive">
+      <table class="table data-table">
+        <thead><tr><th>Kategoria</th><th>Në aplikacion</th><th>Me email</th></tr></thead>
+        <tbody>
+          {% for key, label, pref in categories %}
+          <tr>
+            <td><strong>{{ label }}</strong></td>
+            <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="{{ key }}_in_app" name="{{ key }}_in_app" {{ 'checked' if pref.in_app }}><label class="visually-hidden" for="{{ key }}_in_app">{{ label }} në aplikacion</label></div></td>
+            <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="{{ key }}_email" name="{{ key }}_email" {{ 'checked' if pref.email }}><label class="visually-hidden" for="{{ key }}_email">{{ label }} me email</label></div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary" type="submit">Ruaj preferencat</button>
+  </form>
+</section>
+{% endblock %}

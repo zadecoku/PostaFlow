@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Lista e fillimit — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">FILLIMI</span><h1>Lista e fillimit</h1></div>
+  <div class="quick-actions"><a class="btn btn-light" href="{{ url_for('help.article', slug='fillimi-me-postaflow') }}"><i data-lucide="book-open"></i> Udhëzuesi</a>
+  {% if can_manage_settings %}
+    {% if onboarding.dismissed %}
+    <form method="post" action="{{ url_for('onboarding.restore') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit"><i data-lucide="eye"></i> Shfaqe sërish në panel</button></form>
+    {% else %}
+    <form method="post" action="{{ url_for('onboarding.dismiss') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-light" type="submit"><i data-lucide="eye-off"></i> Fshihe nga paneli</button></form>
+    {% endif %}
+  {% endif %}</div>
+</div>
+<section class="surface-card p-4">
+  <div class="onboarding-progress"><span>{{ onboarding.completed }} nga {{ onboarding.total }} hapa të përfunduar</span><div class="progress" role="progressbar" aria-valuenow="{{ onboarding.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresi i fillimit"><div class="progress-bar" style="width: {{ onboarding.percent }}%"></div></div></div>
+  {% include "onboarding/_steps.html" %}
+</section>
+{% endblock %}

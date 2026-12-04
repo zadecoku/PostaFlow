@@ -1,0 +1,29 @@
+{% extends "public/legal/_base.html" %}
+{% block title %}Politika e privatësisë (draft) — PostaFlow{% endblock %}
+{% block legal_title %}Politika e privatësisë{% endblock %}
+{% block legal_body %}
+<h2>1. Kush jemi dhe roli ynë</h2>
+<p>PostaFlow është platformë për menaxhimin e porosive, stokut, dërgesave dhe financave të bizneseve. Për të dhënat e llogarive të përdoruesve, ofruesi i PostaFlow vepron si kontrollues. Për të dhënat që bizneset regjistrojnë për klientët e tyre, biznesi është kontrollues dhe PostaFlow i përpunon ato në emër të biznesit (përpunues). <span class="placeholder">[Roli dhe marrëveshja e përpunimit të të dhënave për t'u konfirmuar nga jurist]</span></p>
+<h2>2. Të dhënat që përpunojmë</h2>
+<ul>
+  <li><strong>Llogaria e përdoruesit:</strong> emri, email-i, fjalëkalimi i ruajtur vetëm si hash i sigurt, data e verifikimit të email-it, anëtarësimi dhe roli në biznes.</li>
+  <li><strong>Siguria:</strong> token-et e verifikimit dhe rivendosjes së fjalëkalimit ruhen vetëm si hash dhe skadojnë; përpjekjet për hyrje ruhen si identifikues të nxjerrë me HMAC nga email-i dhe adresa IP, bashkë me kohën, për të kufizuar sulmet.</li>
+  <li><strong>Të dhënat e biznesit:</strong> emri, telefoni, adresa, email-i i kontaktit, logoja, cilësimet, abonimi dhe kërkesat për pagesë manuale.</li>
+  <li><strong>Të dhënat e klientëve të biznesit:</strong> emri, telefoni, email-i, qyteti, adresa, shënimet dhe historiku i porosive, siç i regjistron biznesi.</li>
+  <li><strong>Të dhëna operative:</strong> produkte, stok, porosi, dërgesa, rakordime, kthime, shpenzime dhe dokumentet e ngarkuara të shpenzimeve.</li>
+  <li><strong>Regjistrat e auditimit:</strong> veprimet në ekip, financa, porosi dhe administrimin e platformës, me përdoruesin dhe kohën.</li>
+  <li><strong>Mbështetja dhe njoftimet:</strong> kërkesat për mbështetje me mesazhet e tyre, njoftimet në aplikacion dhe preferencat e njoftimeve.</li>
+</ul>
+<h2>3. Qëllimet dhe baza ligjore</h2>
+<p>Të dhënat përpunohen për ofrimin e shërbimit, sigurinë e llogarive, menaxhimin e abonimit, mbështetjen e përdoruesve dhe përmbushjen e detyrimeve ligjore. <span class="placeholder">[Bazat ligjore sipas legjislacionit shqiptar për mbrojtjen e të dhënave personale për t'u përcaktuar nga jurist]</span></p>
+<h2>4. Ndarja me palë të treta</h2>
+<p>PostaFlow nuk shet të dhëna dhe nuk përdor shërbime reklamimi ose analitike të palëve të treta. Aktualisht nuk janë aktive integrime me procesorë pagesash, API korrierësh apo shërbime email-i.</p>
+<p>Faqet ngarkojnë stile, ikona dhe fonte nga shërbime publike CDN (jsDelivr, unpkg dhe Google Fonts). Këto shërbime marrin adresën IP të shfletuesit kur faqja ngarkohet. <span class="placeholder">[Vendim për vetë-strehimin e këtyre skedarëve ose deklarimin e tyre si nën-përpunues]</span></p>
+<p>Ofruesi i strehimit dhe vendndodhja e serverëve: <span class="placeholder">[Për t'u plotësuar]</span>.</p>
+<h2>5. Ruajtja e të dhënave</h2>
+<p>Të dhënat e biznesit ruhen ndërsa llogaria është aktive. Skadimi ose ulja e planit të abonimit nuk i fshin të dhënat. Aktualisht nuk ka funksion vetë-shërbimi për fshirjen e llogarisë ose të biznesit; kërkesat për fshirje trajtohen nëpërmjet kontaktit më poshtë. Parapamjet e email-eve të njoftimeve mund të fshihen periodikisht nga administratori. <span class="placeholder">[Afatet e ruajtjes për çdo kategori të dhënash për t'u përcaktuar]</span></p>
+<h2>6. Siguria</h2>
+<p>Fjalëkalimet ruhen si hash, cookie e seancës është HttpOnly dhe SameSite=Lax, formularët mbrohen nga CSRF dhe të dhënat e çdo biznesi janë të ndara nga bizneset e tjera dhe të aksesueshme vetëm sipas lejeve të anëtarëve.</p>
+<h2>7. Të drejtat tuaja</h2>
+<p>Keni të drejtë të kërkoni akses, korrigjim, fshirje ose kufizim të përpunimit të të dhënave tuaja dhe të ankoheni te Komisioneri për të Drejtën e Informimit dhe Mbrojtjen e të Dhënave Personale. Klientët e bizneseve duhet t'i drejtohen fillimisht biznesit përkatës. <span class="placeholder">[Procedura dhe afatet e përgjigjes për t'u përcaktuar]</span></p>
+{% endblock %}

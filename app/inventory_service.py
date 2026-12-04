@@ -254,3 +254,39 @@ def adjust(business_id, product_id, physical_delta, reserved_delta, user_id, mov
             physical, new_physical, reserved, new_reserved, user_id, reason,
             reference_type, reference_id)
     db.session.flush()
+
+
+def stock_units(product):
+    """Return the stock-tracking units of a product.
+
+    Active variants are tracked individually; a product without active
+    variants is tracked at product level. Each unit is a tuple of
+    (variant_or_None, physical, reserved, minimum).
+    """
+    variants = [variant for variant in product.variants if variant.active]
+    if variants:
+        return [
+            (variant, variant.physical_stock, variant.reserved_stock, variant.minimum_stock)
+            for variant in variants
+        ]
+    return [(None, product.stock_quantity, product.reserved_quantity, product.minimum_stock)]
+
+
+def unit_is_low(physical, reserved, minimum):
+    return physical - reserved <= minimum
+
+
+def low_stock_items(business_id):
+    """Active stock units whose available stock (physical - reserved) is at or below minimum."""
+    items = []
+    products = Product.query.filter_by(business_id=business_id, active=True).order_by(Product.name).all()
+    for product in products:
+        for variant, physical, reserved, minimum in stock_units(product):
+            if unit_is_low(physical, reserved, minimum):
+                items.append({
+                    "product": product,
+                    "variant": variant,
+                    "available": physical - reserved,
+                    "minimum": minimum,
+                })
+    return items

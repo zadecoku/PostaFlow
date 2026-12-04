@@ -1,0 +1,19 @@
+{% extends "layouts/dual.html" %}
+{% block title %}Kërkimi në ndihmë — PostaFlow{% endblock %}
+{% block page_body %}
+<div class="page-heading"><div><span class="eyebrow">QENDRA E NDIHMËS</span><h1>Rezultatet e kërkimit</h1></div><div class="quick-actions"><a class="btn btn-light" href="{{ url_for('help.index') }}"><i data-lucide="arrow-left"></i> Të gjitha artikujt</a></div></div>
+{% include "help/_search_form.html" %}
+{% if query %}
+<section class="surface-card help-results">
+  {% for item in articles %}
+  <a class="help-result" href="{{ url_for('help.article', slug=item.slug) }}"><small>{{ categories[item.category] }}</small><strong>{{ item.title }}</strong><span>{{ item.summary }}</span></a>
+  {% endfor %}
+  {% for question, answer in faq %}
+  <div class="help-result"><small>Pyetje të shpeshta</small><strong>{{ question }}</strong><span>{{ answer }}</span></div>
+  {% endfor %}
+  {% if not articles and not faq %}
+  <div class="empty-state"><span class="empty-icon"><i data-lucide="search-x"></i></span><strong>Nuk u gjet asnjë rezultat për “{{ query }}”</strong><p>Provoni fjalë të tjera{% if current_user.is_authenticated %} ose <a href="{{ url_for('support.new') }}">hapni një kërkesë për mbështetje</a>{% endif %}.</p></div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

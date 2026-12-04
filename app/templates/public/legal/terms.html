@@ -1,0 +1,24 @@
+{% extends "public/legal/_base.html" %}
+{% block title %}Kushtet e përdorimit (draft) — PostaFlow{% endblock %}
+{% block legal_title %}Kushtet e përdorimit{% endblock %}
+{% block legal_body %}
+<h2>1. Shërbimi</h2>
+<p>PostaFlow ofron mjete për menaxhimin e porosive, klientëve, produkteve, stokut, dërgesave, rakordimit të pagesave COD, kthimeve, shpenzimeve dhe raporteve.</p>
+<h2>2. Llogaria</h2>
+<p>Jeni përgjegjës për saktësinë e të dhënave të regjistrimit, ruajtjen e fjalëkalimit dhe veprimet e anëtarëve që ftoni në biznesin tuaj. Pronari i biznesit cakton rolet dhe lejet e anëtarëve.</p>
+<h2>3. Të dhënat e biznesit</h2>
+<p>Të dhënat që regjistroni mbeten tuajat. Ju jeni përgjegjës për ligjshmërinë e mbledhjes dhe përdorimit të të dhënave të klientëve tuaj.</p>
+<h2>4. Kufizimet e shërbimit</h2>
+<ul>
+  <li>PostaFlow nuk është sistem i certifikuar kontabiliteti ose fiskalizimi. Raportet dhe dokumentet PDF janë operative dhe nuk zëvendësojnë faturat fiskale.</li>
+  <li>Nuk ka integrime aktive me korrierë, procesorë pagesash ose shërbime email-i; statuset dhe pagesat regjistrohen manualisht ose me import.</li>
+  <li>Llogaritjet financiare bazohen në të dhënat që regjistroni dhe nuk përbëjnë këshillë financiare apo tatimore.</li>
+</ul>
+<h2>5. Përdorimi i lejuar</h2>
+<p>Nuk lejohet përdorimi i shërbimit për veprimtari të paligjshme, përpjekje për të aksesuar të dhënat e bizneseve të tjera ose ndërhyrje në funksionimin e platformës. Administratori i platformës mund të pezullojë një biznes në rast shkeljeje. <span class="placeholder">[Procedura e njoftimit dhe ankimit për pezullimet]</span></p>
+<h2>6. Përgjegjësia</h2>
+<p><span class="placeholder">[Kufizimi i përgjegjësisë, garancitë, forca madhore, ligji i zbatueshëm dhe gjykata kompetente për t'u përcaktuar nga jurist]</span></p>
+<h2>7. Ndryshimet</h2>
+<p><span class="placeholder">[Mënyra dhe afati i njoftimit për ndryshimet e kushteve]</span></p>
+<p>Shihni gjithashtu <a href="{{ url_for('public.subscription_policy') }}">Politikën e abonimit</a>, <a href="{{ url_for('public.cancellation_policy') }}">Politikën e anulimit</a> dhe <a href="{{ url_for('public.privacy') }}">Politikën e privatësisë</a>.</p>
+{% endblock %}

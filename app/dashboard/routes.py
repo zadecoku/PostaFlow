@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from flask import Blueprint, render_template, request
+from flask import Blueprint, g, render_template, request
 from flask_login import login_required
 from sqlalchemy import func
 from ..extensions import db
@@ -8,6 +8,8 @@ from ..models import Order, Product, Shipment, CourierSettlement, Courier, Retur
 from ..tenant import current_business, require_permission
 from ..financial.service import FinancialEngine
 from ..timeutils import business_timezone
+from ..notification_service import maybe_scan
+from ..onboarding_service import checklist
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
@@ -17,6 +19,7 @@ dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 def index():
     require_permission("view_dashboard")
     business = current_business()
+    maybe_scan(business)
     business_zone = business_timezone(business)
     local_now = datetime.now(business_zone)
     today_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -171,6 +174,7 @@ def index():
     }
     return render_template(
         "dashboard/index.html",
+        onboarding=checklist(business, g.membership),
         kpis=kpis,
         recent=recent,
         chart_data=chart_data,

@@ -20,6 +20,7 @@
 - Financial overview, cash-flow view, product profitability, and sales report center
 - Professional PDF sales reports with business and period details
 - Public landing page responsive layout corrected for 320px–1920px viewports
+- Phase 6.4: notification center and preferences, email outbox with send gate, help center, support tickets, onboarding checklist, draft legal pages
 
 ## Responsive public-page verification
 - Root cause: the landing page relied on a large desktop `container`/hero grid with fixed 60px gaps and large 42–68px typography. The 680px breakpoint then removed the illustration instead of scaling it, while Bootstrap container behavior and the rotated illustration could contribute to unexpected viewport width issues.
@@ -52,6 +53,13 @@
 - Before upgrading the local development database, a new verified backup was created at `instance\\postaflow.pre-phase5-admin-20261128.db`. The source and backup passed SQLite integrity checks.
 - The local database is now at `a61c9f3d7e24 (head)`. All records in the 23 pre-existing tables compared equal to the backup; existing counts remain 1 business, 1 user, 1 membership, 31 orders, 8 products, and 8 customers. The additive migrations created one grandfathered subscription and one Europe/Tirane settings record for the existing business.
 
+## Phase 6.4 verification
+- Complete automated suite: **101 passed** (71 existing + 30 Phase 6.4 tests). One existing assertion was updated: `test_sidebar_navigation_links_routes_and_active_groups` previously required that "Qendra e ndihmës" be absent because no help center existed; it now requires the help link to be present and every new support-group link to return 200 and open its navigation group.
+- Migration `8b2f4d6a1c90` applied to the local database after a verified backup; all 37 pre-existing tables compared identical to the backup; `integrity_check` ok; 0 FK violations.
+- Browser verification used an isolated synthetic SQLite database (seeded demo account) and real headless Chrome viewport emulation via the DevTools protocol at 320, 390, 768 and 1280 px: landing, help index/search/article, legal pages, registration, dashboard, notifications, preferences, support list/new/detail, onboarding, orders list and order detail — 65 checks, no document-level horizontal overflow, `innerWidth` equal to the requested width in every case. A support ticket was created and mark-all-read cleared the badge. The synthetic database, browser profile, screenshots and server were removed; ports 5055/9333 verified closed.
+- **Phase 6.3 390px limitation resolved:** the measurement showed `/orders/` at 390px widened the document to 694px (and the new preferences page to 351px at 320px). Root cause: Bootstrap `.visually-hidden` labels (absolutely positioned) inside wide tables escaped the `.table-responsive` scroller because it was not a containing block, so mobile browsers zoomed the page out. Fixed with `.table-responsive { position: relative; }`; re-measured with no overflow.
+- Browser verification also found that seed-created businesses can lack a `business_settings` row, which made the throttled scan skip them. The scan and onboarding dismiss now create the row lazily (same pattern as the settings page); covered by a regression test.
+
 ## Latest verification
 - Phase 6.3 reporting completion and critical regression suite: **71 passed**.
 - Focused Phase 6.3 reporting/export additions: **3 passed**.
@@ -77,7 +85,11 @@
 
 ## Remaining work and limitations
 - The reporting center now includes customer analytics, repeat purchase rates, courier performance, outstanding COD settlements, partial/damaged return analytics, inventory valuation and movements, financial integration, period comparisons, chart markup, and CSV/XLSX/PDF exports. External font availability is limited to Windows Arial or a DejaVuSans system font, with Helvetica fallback.
-- The managed-browser automation could not change `innerWidth` below 1024px in this session, so actual 390px browser screenshot verification remains pending despite the corrected mobile CSS contract.
+- The 390px advanced-order layout was verified and corrected in Phase 6.4.
+- Notification emails are recorded but not transmitted (send gate off; no real provider). Notification generation needs the CLI or page loads until a scheduler exists.
+- Legal pages are drafts requiring professional legal review (`docs/LEGAL_ASSUMPTIONS.md`).
+- Outside-scope defects recorded, not changed: the dashboard low-stock KPI uses `stock_quantity <= minimum_stock` (ignores reserved stock and variants, unlike the inventory page and notifications); the `status_sq` filter has duplicate keys (`pending`, `confirmed`, `rejected`).
+- No security headers/CSP yet; CDN assets disclose visitor IPs to third parties.
 - Bulk courier assignment and complete printable packing-list workflows remain future implementation items.
 - Variant-aware order creation, editing, duplication, reservation, fulfillment, and historical snapshots are implemented. Shipment/return UI presentation remains limited to existing associated order items.
 - Browser verification was synthetic and no real business records were modified.

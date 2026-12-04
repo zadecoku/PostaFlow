@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Kërkesë e re për mbështetje — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">MBËSHTETJA</span><h1>Kërkesë e re për mbështetje</h1></div><div class="quick-actions"><a class="btn btn-light" href="{{ url_for('support.index') }}"><i data-lucide="arrow-left"></i> Kthehu</a></div></div>
+<section class="surface-card p-4" style="max-width:760px">
+  <div class="alert alert-info">Mos shkruani fjalëkalime ose të dhëna personale të panevojshme të klientëve në kërkesë.</div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label class="form-label" for="subject">Subjekti</label><input class="form-control" id="subject" name="subject" maxlength="200" required value="{{ form.subject }}"></div>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6"><label class="form-label" for="category">Kategoria</label><select class="form-select" id="category" name="category">{% for key, label in categories.items() %}<option value="{{ key }}" {{ 'selected' if form.category == key }}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6"><label class="form-label" for="priority">Prioriteti</label><select class="form-select" id="priority" name="priority">{% for key, label in priorities.items() %}<option value="{{ key }}" {{ 'selected' if form.priority == key }}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="mb-3"><label class="form-label" for="body">Përshkrimi</label><textarea class="form-control" id="body" name="body" rows="7" minlength="10" maxlength="5000" required>{{ form.body }}</textarea><div class="form-text">10–5000 karaktere.</div></div>
+    <button class="btn btn-primary" type="submit">Dërgo kërkesën</button>
+  </form>
+</section>
+{% endblock %}

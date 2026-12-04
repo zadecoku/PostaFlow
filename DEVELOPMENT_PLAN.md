@@ -61,14 +61,20 @@
 - Central reporting service for sales totals, source/city distributions, product/variant historical profitability, customer repeat purchases, courier success rates, outstanding COD, partial/damaged returns, inventory valuation/movement, and financial integration.
 - Analytical CSV, XLSX, and PDF exports use selected business-timezone date ranges and formula-safe spreadsheet values.
 - Latest complete pytest result: 71 passed.
-- 390px browser screenshot verification remains pending in the managed-browser environment; the corrected CSS contract keeps wide order tables inside their own horizontal containers.
+- 390px browser verification was completed in Phase 6.4 (a document-overflow defect was found and fixed).
+
+## Phase 6.4 completed
+- Additive migration `8b2f4d6a1c90` adds `notifications`, `notification_preferences`, `email_outbox`, `support_tickets`, `support_ticket_messages`, and nullable `business_settings.onboarding_dismissed_at` / `notifications_scanned_at`. Applied to the local database after a verified backup (`instance/postaflow.pre-phase6.4-20261204.db`), a rehearsal on a copy, and a downgrade/re-upgrade test; all 37 pre-existing tables compared identical, `integrity_check` ok, no FK violations.
+- Notification center, unread badge, mark read / mark all, preferences, permission-aware and tenant-scoped delivery, database-enforced duplicate prevention, `generate-notifications` CLI and throttled on-load scans.
+- Email outbox with secure autoescaped templates, development-only preview page, explicit `NOTIFICATION_EMAILS_ENABLED` send gate (default off) and `purge-email-outbox` CLI.
+- Help center with 14 Albanian articles, FAQ, diacritic-insensitive search and contextual help links.
+- Support tickets for businesses and platform-admin management with audit logging and internal notes.
+- Onboarding checklist computed from real records; dismissible and restorable by `manage_settings`.
+- Draft legal pages with visible draft banner and placeholders; open items in `docs/LEGAL_ASSUMPTIONS.md`.
+- Latest complete pytest result: 101 passed (71 existing + 30 new in `tests/test_phase64.py`).
+- The Phase 6.3 390px advanced-order layout was verified in a real headless Chrome viewport and a defect was found and fixed (see PROJECT_STATUS).
 
 ## Next milestones
-
-### Phase 6.4 - Notifications, Help Center & Legal Pages
-- In-app notifications and preferences
-- Searchable help center
-- Privacy, terms, cookie, and support/legal pages
 
 ### Phase 6.5 - Commercial integrations
 - Real email delivery

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Parapamje email-esh (zhvillim) — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">VETËM NË ZHVILLIM</span><h1>Parapamja e email-eve të njoftimeve</h1></div>
+</div>
+<div class="alert alert-warning">Kjo faqe ekziston vetëm kur APP_ENV=development. Asnjë email nuk dërgohet pa aktivizim të qartë të NOTIFICATION_EMAILS_ENABLED dhe konfigurim SMTP.</div>
+{% for entry in entries %}
+<section class="surface-card p-3 mb-3">
+  <div class="notification-meta"><span>{{ entry.created_at|sqdate(true) }}</span><span class="status-badge status-pending">{{ entry.status }}</span><span>{{ entry.to_email }}</span></div>
+  <strong>{{ entry.subject }}</strong>
+  <pre class="dev-email-body">{{ entry.text_body }}</pre>
+</section>
+{% else %}
+<section class="surface-card"><div class="empty-state"><span class="empty-icon"><i data-lucide="mail"></i></span><strong>Nuk ka email-e në parapamje</strong><p>Aktivizoni njoftimet me email te preferencat për të gjeneruar parapamje.</p></div></section>
+{% endfor %}
+{% endblock %}

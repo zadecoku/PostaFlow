@@ -26,6 +26,8 @@ class BusinessSettings(db.Model):
     logo_path = db.Column(db.String(255))
     timezone = db.Column(db.String(64), nullable=False, default="Europe/Tirane")
     default_courier_id = db.Column(db.Integer, db.ForeignKey("couriers.id"))
+    onboarding_dismissed_at = db.Column(db.DateTime)
+    notifications_scanned_at = db.Column(db.DateTime)
     business = db.relationship("Business", back_populates="settings")
     default_courier = db.relationship("Courier")
 
@@ -567,3 +569,93 @@ class PlatformAuditLog(db.Model):
     details = db.Column(db.Text)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
     actor = db.relationship("User")
+
+
+class Notification(db.Model):
+    __tablename__ = "notifications"
+    id = db.Column(db.Integer, primary_key=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    category = db.Column(db.String(40), nullable=False, index=True)
+    severity = db.Column(db.String(16), nullable=False, default="info")
+    title = db.Column(db.String(200), nullable=False)
+    body = db.Column(db.String(1000), nullable=False, default="")
+    link_path = db.Column(db.String(255))
+    required_permission = db.Column(db.String(64))
+    dedupe_key = db.Column(db.String(160), nullable=False)
+    read_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    __table_args__ = (
+        db.UniqueConstraint("business_id", "user_id", "dedupe_key", name="uq_notifications_recipient_dedupe"),
+        db.Index("ix_notifications_recipient_unread", "business_id", "user_id", "read_at"),
+    )
+
+
+class NotificationPreference(db.Model):
+    __tablename__ = "notification_preferences"
+    id = db.Column(db.Integer, primary_key=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    category = db.Column(db.String(40), nullable=False)
+    in_app_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    email_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    __table_args__ = (
+        db.UniqueConstraint("business_id", "user_id", "category", name="uq_notification_pref"),
+    )
+
+
+class EmailOutbox(db.Model):
+    __tablename__ = "email_outbox"
+    id = db.Column(db.Integer, primary_key=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), index=True)
+    notification_id = db.Column(db.Integer, db.ForeignKey("notifications.id"), index=True)
+    to_email = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    text_body = db.Column(db.Text, nullable=False)
+    html_body = db.Column(db.Text)
+    status = db.Column(db.String(16), nullable=False, default="preview")
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    sent_at = db.Column(db.DateTime)
+    __table_args__ = (db.Index("ix_email_outbox_status_created", "status", "created_at"),)
+
+
+class SupportTicket(db.Model):
+    __tablename__ = "support_tickets"
+    id = db.Column(db.Integer, primary_key=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    assigned_admin_id = db.Column(db.Integer, db.ForeignKey("users.id"), index=True)
+    subject = db.Column(db.String(200), nullable=False)
+    category = db.Column(db.String(32), nullable=False, default="other")
+    priority = db.Column(db.String(16), nullable=False, default="normal")
+    status = db.Column(db.String(24), nullable=False, default="open")
+    last_activity_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    closed_at = db.Column(db.DateTime)
+    business = db.relationship("Business")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+    assigned_admin = db.relationship("User", foreign_keys=[assigned_admin_id])
+    messages = db.relationship(
+        "SupportTicketMessage", back_populates="ticket", order_by="SupportTicketMessage.id",
+        cascade="all, delete-orphan",
+    )
+    __table_args__ = (
+        db.Index("ix_support_tickets_business_status", "business_id", "status"),
+        db.Index("ix_support_tickets_status_activity", "status", "last_activity_at"),
+    )
+
+
+class SupportTicketMessage(db.Model):
+    __tablename__ = "support_ticket_messages"
+    id = db.Column(db.Integer, primary_key=True)
+    ticket_id = db.Column(db.Integer, db.ForeignKey("support_tickets.id"), nullable=False, index=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    is_platform_admin = db.Column(db.Boolean, nullable=False, default=False)
+    is_internal = db.Column(db.Boolean, nullable=False, default=False)
+    body = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    ticket = db.relationship("SupportTicket", back_populates="messages")
+    author = db.relationship("User")

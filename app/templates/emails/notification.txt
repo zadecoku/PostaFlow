@@ -1,0 +1,9 @@
+Përshëndetje {{ user.name }},
+
+{{ notification.title }}
+{% if notification.body %}
+{{ notification.body }}
+{% endif %}{% if link %}
+Shikoni detajet: {{ link }}
+{% endif %}
+Ky është një njoftim automatik nga PostaFlow. Mund t'i ndryshoni preferencat e njoftimeve nga Qendra e njoftimeve.

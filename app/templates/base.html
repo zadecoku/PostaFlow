@@ -85,6 +85,15 @@
           <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('reports.') else '' }}" href="{{ url_for('reports.center') }}"><i data-lucide="file-chart-column"></i> Raportet</a>
         </div>
       </details>
+      <details class="nav-group" id="nav-support" {{ 'open' if request.endpoint and request.endpoint.split('.')[0] in ('notifications', 'help', 'support', 'onboarding') else '' }}>
+        <summary class="nav-section-label">MBËSHTETJE <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('notifications.') else '' }}" href="{{ url_for('notifications.index') }}"><i data-lucide="bell"></i> Njoftimet{% if unread_notifications %} <span class="nav-count">{{ unread_notifications }}</span>{% endif %}</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('support.') else '' }}" href="{{ url_for('support.index') }}"><i data-lucide="life-buoy"></i> Mbështetja</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('help.') else '' }}" href="{{ url_for('help.index') }}"><i data-lucide="book-open"></i> Qendra e ndihmës</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('onboarding.') else '' }}" href="{{ url_for('onboarding.index') }}"><i data-lucide="list-checks"></i> Lista e fillimit</a>
+        </div>
+      </details>
       {% if can_manage_subscription or can_manage_team or can_manage_settings %}
       <details class="nav-group" id="nav-admin" {{ 'open' if request.endpoint and (request.endpoint.startswith('subscriptions.') or request.endpoint.startswith('team.') or request.endpoint.startswith('settings.')) else '' }}>
         <summary class="nav-section-label">ADMINISTRIMI <i data-lucide="chevron-down"></i></summary>
@@ -118,6 +127,8 @@
         <div class="breadcrumbs"><a href="{{ url_for('dashboard.index') }}">PostaFlow</a><i data-lucide="chevron-right"></i><span>{% if request.endpoint == 'dashboard.index' %}Paneli{% elif request.endpoint and request.endpoint.startswith('orders.') %}Porositë{% elif request.endpoint and request.endpoint.startswith('products.') %}Produktet dhe stoku{% elif request.endpoint and request.endpoint.startswith('customers.') %}Klientët{% else %}Llogaria{% endif %}</span></div>
       </div>
       <div class="topbar-actions">
+        <a class="icon-button" href="{{ contextual_help_url }}" aria-label="Ndihmë për këtë faqe" title="Ndihmë për këtë faqe"><i data-lucide="circle-help"></i></a>
+        <a class="icon-button notification-bell" href="{{ url_for('notifications.index') }}" aria-label="Njoftimet{% if unread_notifications %}: {{ unread_notifications }} të palexuara{% endif %}" title="Njoftimet"><i data-lucide="bell"></i>{% if unread_notifications %}<span class="notification-badge">{{ unread_notifications if unread_notifications < 100 else '99+' }}</span>{% endif %}</a>
         <details class="profile-menu">
           <summary><span class="avatar">{{ current_user.name[0]|upper }}</span><span class="profile-menu-name">{{ current_user.name }}</span><i data-lucide="chevron-down"></i></summary>
           <div class="profile-popover"><strong>{{ current_user.name }}</strong><span>{{ current_user.email }}</span><a href="{{ url_for('settings.change_password') }}"><i data-lucide="key-round"></i> Ndrysho fjalëkalimin</a><a href="{{ url_for('auth.logout') }}"><i data-lucide="log-out"></i> Dil nga llogaria</a></div>

@@ -1040,6 +1040,11 @@ def test_sidebar_navigation_links_routes_and_active_groups(client):
         "/subscription/": "admin",
         "/team/": "admin",
         "/settings/": "admin",
+        # Phase 6.4: support group links must resolve (no dead links).
+        "/notifications/": "support",
+        "/support/": "support",
+        "/ndihme/": "support",
+        "/onboarding/": "support",
     }
 
     dashboard = client.get("/dashboard/")
@@ -1052,7 +1057,10 @@ def test_sidebar_navigation_links_routes_and_active_groups(client):
     assert "ANALITIKA" in dashboard.text
     assert "Performanca e produkteve" not in dashboard.text
     assert "ADMINISTRIMI" in dashboard.text
-    assert "Qendra e ndihmës" not in dashboard.text
+    # Before Phase 6.4 the help center did not exist and had to stay hidden; it is now
+    # implemented, so its sidebar link must be present and resolve (checked in the loop below).
+    assert 'href="/ndihme/"' in dashboard.text
+    assert "MBËSHTETJE" in dashboard.text
     assert dashboard.text.count('href="/financial/profitability"') == 1
 
     for path, group in links_and_groups.items():
@@ -2355,7 +2363,8 @@ def test_fresh_and_existing_database_migrations(app):
                 "business_settings", "platform_audit_logs",
                 "email_verification_tokens", "password_reset_tokens",
                 "product_categories", "suppliers", "product_variants",
-                "order_activity",
+                "order_activity", "notifications", "notification_preferences",
+                "email_outbox", "support_tickets", "support_ticket_messages",
             }
             present = {
                 row[0] for row in connection.execute(
@@ -2365,7 +2374,7 @@ def test_fresh_and_existing_database_migrations(app):
             assert required.issubset(present)
             assert connection.execute(
                 "select version_num from alembic_version"
-            ).fetchone()[0] == "1c4e7a9d3b52"
+            ).fetchone()[0] == "8b2f4d6a1c90"
             assert connection.execute("select count(*) from permissions").fetchone()[0] == 25
             assert connection.execute("select count(*) from subscription_plans").fetchone()[0] == 5
             assert connection.execute(
@@ -2380,6 +2389,10 @@ def test_fresh_and_existing_database_migrations(app):
             }
             assert "platform_admin" in user_columns
             assert "active" in membership_columns
+            settings_columns = {
+                row[1] for row in connection.execute("pragma table_info(business_settings)")
+            }
+            assert {"onboarding_dismissed_at", "notifications_scanned_at"}.issubset(settings_columns)
         connection.close()
 
         existing_db = temp_path / "existing.db"
@@ -2419,7 +2432,7 @@ def test_fresh_and_existing_database_migrations(app):
             ).fetchone()[0] == "Synthetic Migration Tenant"
             assert connection.execute(
                 "select version_num from alembic_version"
-            ).fetchone()[0] == "1c4e7a9d3b52"
+            ).fetchone()[0] == "8b2f4d6a1c90"
             assert connection.execute(
                 "select platform_admin from users where email = ?",
                 ("owner@migration.test",),

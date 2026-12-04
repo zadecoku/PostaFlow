@@ -1,0 +1,5 @@
+<form class="help-search" method="get" action="{{ url_for('help.search_view') }}" role="search">
+  <label class="visually-hidden" for="help-q">Kërko në qendrën e ndihmës</label>
+  <input class="form-control" id="help-q" type="search" name="q" value="{{ query or '' }}" maxlength="100" placeholder="Kërko p.sh. “stok i ulët”, “rinovim”, “kthim”">
+  <button class="btn btn-primary" type="submit"><i data-lucide="search"></i> Kërko</button>
+</form>

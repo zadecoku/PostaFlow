@@ -15,7 +15,7 @@ from ..models import (
 )
 from ..tenant import current_business, require_permission
 from ..subscriptions.service import enforce_quota
-from ..inventory_service import adjust as inventory_adjust
+from ..inventory_service import adjust as inventory_adjust, stock_units, unit_is_low
 
 products_bp = Blueprint("products", __name__, url_prefix="/products")
 
@@ -197,8 +197,8 @@ def inventory():
             product_cost = sum((Decimal(variant.purchase_cost) * variant.physical_stock for variant in variants), Decimal("0"))
             product_retail = sum((Decimal(variant.selling_price) * variant.physical_stock for variant in variants), Decimal("0"))
             product_low = any(
-                variant.physical_stock - variant.reserved_stock <= variant.minimum_stock
-                for variant in variants
+                unit_is_low(physical, reserved, minimum)
+                for _, physical, reserved, minimum in stock_units(product)
             )
             product_out = all(variant.physical_stock - variant.reserved_stock <= 0 for variant in variants)
         else:
@@ -206,7 +206,7 @@ def inventory():
             product_reserved = product.reserved_quantity
             product_cost = Decimal(product.purchase_cost) * product_physical
             product_retail = Decimal(product.selling_price) * product_physical
-            product_low = product_physical - product_reserved <= product.minimum_stock
+            product_low = unit_is_low(product_physical, product_reserved, product.minimum_stock)
             product_out = product_physical - product_reserved <= 0
         available = product_physical - product_reserved
         physical += product_physical

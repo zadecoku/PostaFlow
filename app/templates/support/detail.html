@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Kërkesa #{{ ticket.id }} — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">KËRKESA #{{ ticket.id }}</span><h1>{{ ticket.subject }}</h1></div>
+  <div class="quick-actions"><a class="btn btn-light" href="{{ url_for('support.index') }}"><i data-lucide="arrow-left"></i> Të gjitha kërkesat</a>
+  {% if ticket.status != 'closed' %}<form method="post" action="{{ url_for('support.close', ticket_id=ticket.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-light" type="submit"><i data-lucide="circle-check"></i> Mbyll kërkesën</button></form>{% endif %}</div>
+</div>
+<div class="notification-meta mb-3"><span class="status-badge status-confirmed">{{ statuses.get(ticket.status, ticket.status) }}</span><span>{{ categories.get(ticket.category, ticket.category) }}</span><span>Prioriteti: {{ priorities.get(ticket.priority, ticket.priority) }}</span><span>Hapur nga {{ ticket.created_by.name }} më {{ ticket.created_at|sqdate(true) }}</span></div>
+<section class="surface-card ticket-thread">
+  {% for message in messages %}
+  <article class="ticket-message {{ 'from-support' if message.is_platform_admin else '' }}">
+    <div class="notification-meta"><strong>{{ "Ekipi i PostaFlow" if message.is_platform_admin else message.author.name }}</strong><span>{{ message.created_at|sqdate(true) }}</span></div>
+    <p>{{ message.body }}</p>
+  </article>
+  {% endfor %}
+</section>
+{% if ticket.status != 'closed' %}
+<section class="surface-card p-4 mt-3">
+  <form method="post" action="{{ url_for('support.reply', ticket_id=ticket.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="body">Shto mesazh</label>
+    <textarea class="form-control mb-3" id="body" name="body" rows="4" minlength="10" maxlength="5000" required></textarea>
+    <button class="btn btn-primary" type="submit">Dërgo</button>
+  </form>
+</section>
+{% else %}
+<p class="text-muted mt-3">Kjo kërkesë është e mbyllur. <a href="{{ url_for('support.new') }}">Hapni një kërkesë të re</a> nëse keni nevojë për ndihmë.</p>
+{% endif %}
+{% endblock %}

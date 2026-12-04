@@ -1,0 +1,22 @@
+{% extends "layouts/dual.html" %}
+{% block title %}{{ article.title }} — Ndihmë — PostaFlow{% endblock %}
+{% block page_body %}
+<nav class="help-breadcrumb" aria-label="Vendndodhja"><a href="{{ url_for('help.index') }}">Qendra e ndihmës</a> / <span>{{ categories[article.category] }}</span></nav>
+<div class="page-heading"><div><span class="eyebrow">{{ categories[article.category]|upper }}</span><h1>{{ article.title }}</h1></div></div>
+<div class="help-article-layout">
+  <article class="surface-card help-article">
+    <p class="lead">{{ article.summary }}</p>
+    {% for heading, paragraphs in article.sections %}
+    <h2>{{ heading }}</h2>
+    {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    {% endfor %}
+    {% if links %}
+    <div class="help-links">{% for label, endpoint in links %}<a class="btn btn-light btn-sm" href="{{ url_for(endpoint) }}"><i data-lucide="arrow-up-right"></i> {{ label }}</a>{% endfor %}</div>
+    {% endif %}
+  </article>
+  <aside class="surface-card help-aside">
+    {% if related %}<h2>Artikuj të ngjashëm</h2><ul>{% for item in related %}<li><a href="{{ url_for('help.article', slug=item.slug) }}">{{ item.title }}</a></li>{% endfor %}</ul>{% endif %}
+    {% if current_user.is_authenticated %}<p>Nuk e gjetët përgjigjen?</p><a class="btn btn-primary btn-sm" href="{{ url_for('support.new') }}">Kontakto mbështetjen</a>{% endif %}
+  </aside>
+</div>
+{% endblock %}

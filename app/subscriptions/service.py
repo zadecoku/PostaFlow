@@ -102,6 +102,24 @@ def subscription_allows(subscription, permission_key, allow_expired=False):
     )
 
 
+def subscription_time_remaining(subscription, now=None):
+    """Remaining time of the current trial or paid period, or None.
+
+    Returns {"kind": "trial"|"period", "ends_at": datetime, "days": int}
+    where days are whole days remaining (never negative).
+    """
+    if subscription is None:
+        return None
+    now = now or utc_now()
+    if subscription.status == "trialing" and subscription.trial_ends_at:
+        kind, ends_at = "trial", subscription.trial_ends_at
+    elif subscription.status == "active" and subscription.current_period_end:
+        kind, ends_at = "period", subscription.current_period_end
+    else:
+        return None
+    return {"kind": kind, "ends_at": ends_at, "days": max(0, (ends_at - now).days)}
+
+
 def usage_limit(subscription, limit_key):
     value = plan_usage_limits(subscription.plan).get(limit_key)
     if value is None:

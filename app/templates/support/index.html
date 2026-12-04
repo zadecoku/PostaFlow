@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Mbështetja — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">MBËSHTETJA</span><h1>Kërkesat për mbështetje</h1></div>
+  <div class="quick-actions"><a class="btn btn-light" href="{{ url_for('help.index') }}"><i data-lucide="book-open"></i> Qendra e ndihmës</a><a class="btn btn-primary" href="{{ url_for('support.new') }}"><i data-lucide="plus"></i> Kërkesë e re</a></div>
+</div>
+<p class="text-muted">{{ "Shfaqen të gjitha kërkesat e biznesit." if can_see_all else "Shfaqen kërkesat që keni hapur ju." }}</p>
+<nav class="filter-bar mb-3" aria-label="Filtri sipas statusit">
+  <a class="btn btn-sm {{ 'btn-primary' if not status else 'btn-light' }}" href="{{ url_for('support.index') }}">Të gjitha</a>
+  {% for key, label in statuses.items() %}<a class="btn btn-sm {{ 'btn-primary' if status == key else 'btn-light' }}" href="{{ url_for('support.index', status=key) }}">{{ label }}</a>{% endfor %}
+</nav>
+<section class="surface-card table-card"><div class="table-responsive"><table class="table data-table">
+<thead><tr><th>#</th><th>Subjekti</th><th>Kategoria</th><th>Prioriteti</th><th>Statusi</th><th>Aktiviteti i fundit</th><th></th></tr></thead><tbody>
+{% for ticket in tickets.items %}
+<tr><td class="muted-cell">#{{ ticket.id }}</td><td><strong>{{ ticket.subject }}</strong>{% if can_see_all %}<br><small class="muted-cell">{{ ticket.created_by.name }}</small>{% endif %}</td><td>{{ categories.get(ticket.category, ticket.category) }}</td><td>{{ priorities.get(ticket.priority, ticket.priority) }}</td><td><span class="status-badge {{ 'status-delivered' if ticket.status in ('resolved','closed') else 'status-pending' if ticket.status == 'awaiting_customer' else 'status-confirmed' }}">{{ statuses.get(ticket.status, ticket.status) }}</span></td><td class="muted-cell">{{ ticket.last_activity_at|sqdate(true) }}</td><td><a class="row-action" href="{{ url_for('support.detail', ticket_id=ticket.id) }}" aria-label="Shiko kërkesën"><i data-lucide="arrow-up-right"></i></a></td></tr>
+{% else %}
+<tr><td colspan="7"><div class="empty-state"><span class="empty-icon"><i data-lucide="life-buoy"></i></span><strong>Nuk ka kërkesa për mbështetje</strong><p>Kontrolloni fillimisht qendrën e ndihmës; nëse problemi vazhdon, hapni një kërkesë.</p><a class="btn btn-primary" href="{{ url_for('support.new') }}">Hap kërkesë</a></div></td></tr>
+{% endfor %}
+</tbody></table></div></section>
+{% if tickets.pages > 1 %}
+<nav class="filter-bar pt-3"><a class="btn btn-light {{ '' if tickets.has_prev else 'disabled' }}" href="{{ url_for('support.index', page=tickets.prev_num, status=status) if tickets.has_prev else '#' }}">Më parë</a><span class="align-self-center muted-cell">Faqja {{ tickets.page }} / {{ tickets.pages }}</span><a class="btn btn-light {{ '' if tickets.has_next else 'disabled' }}" href="{{ url_for('support.index', page=tickets.next_num, status=status) if tickets.has_next else '#' }}">Më pas</a></nav>
+{% endif %}
+{% endblock %}

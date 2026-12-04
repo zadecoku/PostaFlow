@@ -17,6 +17,7 @@
     <button class="btn btn-primary w-100 mt-4" type="submit">Hyr</button>
     <p class="text-center mt-3">Nuk ke llogari? <a href="{{ url_for('auth.register') }}">Regjistrohu</a></p>
   </form>
+  <p class="auth-legal-links"><a href="{{ url_for('public.terms') }}">Kushtet</a> · <a href="{{ url_for('public.privacy') }}">Privatësia</a> · <a href="{{ url_for('public.cookies') }}">Cookies</a> · <a href="{{ url_for('help.index') }}">Ndihmë</a></p>
 </main>
 {% endblock %}
 {% block scripts %}

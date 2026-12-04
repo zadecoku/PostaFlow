@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kërkesa #{{ ticket.id }} · Administrimi PostaFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="container" style="padding-top:2rem;padding-bottom:3rem;max-width:960px">
+    <a href="{{ url_for('platform_admin.support_tickets') }}">← Kërkesat për mbështetje</a>
+    <header class="page-heading"><div><p class="eyebrow">KËRKESA #{{ ticket.id }} · {{ ticket.business.name }}</p><h1>{{ ticket.subject }}</h1></div></header>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>{% endfor %}
+    <p class="notification-meta"><span>Hapur nga {{ ticket.created_by.name }} &lt;{{ ticket.created_by.email }}&gt;</span><span>{{ ticket.created_at|sqdate(true) }}</span><span>Kategoria: {{ categories.get(ticket.category, ticket.category) }}</span><span>Caktuar: {{ ticket.assigned_admin.name if ticket.assigned_admin else '—' }}</span></p>
+    <form method="post" action="{{ url_for('platform_admin.support_update', ticket_id=ticket.id) }}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Statusi <select name="status">{% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if ticket.status == key }}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Prioriteti <select name="priority">{% for key, label in priorities.items() %}<option value="{{ key }}" {{ 'selected' if ticket.priority == key }}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Caktimi <select name="assign"><option value="">Pa ndryshim</option><option value="me">Mua</option><option value="none">Askush</option></select></label>
+      <button type="submit">Ruaj</button>
+    </form>
+    <section class="card ticket-thread">
+      {% for message in ticket.messages %}
+      <article class="ticket-message {{ 'is-internal' if message.is_internal else 'from-support' if message.is_platform_admin else '' }}">
+        <div class="notification-meta"><strong>{{ message.author.name }}</strong>{% if message.is_platform_admin %}<span>Platforma</span>{% endif %}{% if message.is_internal %}<span>Shënim i brendshëm — nuk shihet nga biznesi</span>{% endif %}<span>{{ message.created_at|sqdate(true) }}</span></div>
+        <p>{{ message.body }}</p>
+      </article>
+      {% endfor %}
+    </section>
+    <form method="post" action="{{ url_for('platform_admin.support_reply', ticket_id=ticket.id) }}" style="margin-top:18px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="body">Përgjigje</label>
+      <textarea id="body" name="body" rows="5" minlength="10" maxlength="5000" required style="width:100%"></textarea>
+      <label><input type="checkbox" name="internal"> Shënim i brendshëm (nuk i dërgohet biznesit)</label>
+      <div><button type="submit">Dërgo</button></div>
+    </form>
+  </main>
+</body>
+</html>

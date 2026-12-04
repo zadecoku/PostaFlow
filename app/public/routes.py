@@ -40,3 +40,50 @@ def home():
         },
         public_contact_email=current_app.config["PUBLIC_CONTACT_EMAIL"],
     )
+
+
+# --- Phase 6.4: legal drafts ---------------------------------------------------
+# DRAFTS ONLY. Content reflects implemented behaviour and must be reviewed by a
+# qualified lawyer before commercial launch (see docs/LEGAL_ASSUMPTIONS.md).
+
+LEGAL_LAST_UPDATED = "4 dhjetor 2026"
+
+
+def _legal(template):
+    config = current_app.config
+    return render_template(
+        f"public/legal/{template}.html",
+        legal={
+            "entity": config.get("LEGAL_ENTITY_NAME", ""),
+            "nipt": config.get("LEGAL_NIPT", ""),
+            "address": config.get("LEGAL_ADDRESS", ""),
+            "privacy_email": config.get("PRIVACY_CONTACT_EMAIL", ""),
+            "contact_email": config.get("PUBLIC_CONTACT_EMAIL", ""),
+            "updated": LEGAL_LAST_UPDATED,
+        },
+    )
+
+
+@public_bp.route("/privatesia")
+def privacy():
+    return _legal("privacy")
+
+
+@public_bp.route("/kushtet")
+def terms():
+    return _legal("terms")
+
+
+@public_bp.route("/politika-e-abonimit")
+def subscription_policy():
+    return _legal("subscription")
+
+
+@public_bp.route("/anulimi")
+def cancellation_policy():
+    return _legal("cancellation")
+
+
+@public_bp.route("/cookies")
+def cookies():
+    return _legal("cookies")

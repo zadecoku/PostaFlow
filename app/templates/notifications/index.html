@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Njoftimet — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">QENDRA E NJOFTIMEVE</span><h1>Njoftimet</h1></div>
+  <div class="quick-actions">
+    <a class="btn btn-light" href="{{ url_for('notifications.preferences') }}"><i data-lucide="sliders-horizontal"></i> Preferencat</a>
+    <form method="post" action="{{ url_for('notifications.read_all') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit"><i data-lucide="check-check"></i> Shëno të gjitha si të lexuara</button>
+    </form>
+  </div>
+</div>
+<nav class="filter-bar mb-3" aria-label="Filtri i njoftimeve">
+  <a class="btn btn-sm {{ 'btn-primary' if show != 'unread' else 'btn-light' }}" href="{{ url_for('notifications.index') }}">Të gjitha</a>
+  <a class="btn btn-sm {{ 'btn-primary' if show == 'unread' else 'btn-light' }}" href="{{ url_for('notifications.index', show='unread') }}">Të palexuara{% if unread_notifications %} ({{ unread_notifications }}){% endif %}</a>
+</nav>
+<section class="surface-card notification-list">
+  {% for item in pagination.items %}
+  <article class="notification-item {{ 'is-unread' if not item.read_at else '' }} severity-{{ item.severity }}">
+    <span class="notification-dot" aria-hidden="true"></span>
+    <div class="notification-copy">
+      <div class="notification-meta"><span>{{ categories[item.category].label if item.category in categories else item.category }}</span><span>{{ item.created_at|sqdate(true) }}</span>{% if not item.read_at %}<span class="status-badge status-new">E palexuar</span>{% endif %}</div>
+      <strong>{{ item.title }}</strong>
+      {% if item.body %}<p>{{ item.body }}</p>{% endif %}
+    </div>
+    <div class="notification-actions">
+      {% if item.link_path %}
+      <form method="post" action="{{ url_for('notifications.read', notification_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="open" value="1">
+        <button class="btn btn-sm btn-light" type="submit"><i data-lucide="arrow-up-right"></i> Hap</button>
+      </form>
+      {% endif %}
+      {% if not item.read_at %}
+      <form method="post" action="{{ url_for('notifications.read', notification_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="show" value="{{ show }}">
+        <button class="btn btn-sm btn-light" type="submit" aria-label="Shëno si të lexuar"><i data-lucide="check"></i></button>
+      </form>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="empty-state"><span class="empty-icon"><i data-lucide="bell"></i></span><strong>Nuk ka njoftime</strong><p>Njoftimet për stokun, porositë, dërgesat, pagesat COD dhe abonimin do të shfaqen këtu.</p></div>
+  {% endfor %}
+</section>
+{% if pagination.pages > 1 %}
+<nav class="filter-bar pt-3" aria-label="Faqet e njoftimeve">
+  <a class="btn btn-light {{ '' if pagination.has_prev else 'disabled' }}" href="{{ url_for('notifications.index', page=pagination.prev_num, show=show) if pagination.has_prev else '#' }}">Më parë</a>
+  <span class="align-self-center muted-cell">Faqja {{ pagination.page }} / {{ pagination.pages }}</span>
+  <a class="btn btn-light {{ '' if pagination.has_next else 'disabled' }}" href="{{ url_for('notifications.index', page=pagination.next_num, show=show) if pagination.has_next else '#' }}">Më pas</a>
+</nav>
+{% endif %}
+{% endblock %}

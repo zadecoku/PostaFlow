@@ -1,0 +1,25 @@
+{% extends "layouts/dual.html" %}
+{% block title %}Qendra e ndihmës — PostaFlow{% endblock %}
+{% block page_body %}
+<div class="page-heading"><div><span class="eyebrow">QENDRA E NDIHMËS</span><h1>Si mund t'ju ndihmojmë?</h1></div>
+{% if current_user.is_authenticated %}<div class="quick-actions"><a class="btn btn-light" href="{{ url_for('support.index') }}"><i data-lucide="life-buoy"></i> Hap një kërkesë për mbështetje</a></div>{% endif %}</div>
+{% include "help/_search_form.html" %}
+<div class="help-grid">
+  {% for key, label in categories.items() if grouped[key] %}
+  <section class="surface-card help-category">
+    <h2>{{ label }}</h2>
+    <ul>
+      {% for item in grouped[key] %}
+      <li><a href="{{ url_for('help.article', slug=item.slug) }}"><strong>{{ item.title }}</strong></a><span>{{ item.summary }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+<section class="surface-card help-faq" id="pyetje">
+  <h2>Pyetje të shpeshta</h2>
+  {% for question, answer in faq %}
+  <details><summary>{{ question }}</summary><p>{{ answer }}</p></details>
+  {% endfor %}
+</section>
+{% endblock %}

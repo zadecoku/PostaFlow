@@ -1,0 +1,11 @@
+{% if onboarding and not onboarding.dismissed and not onboarding.required_complete %}
+<section class="surface-card onboarding-card" aria-labelledby="onboarding-title">
+  <div class="onboarding-card-head">
+    <div><span class="eyebrow">FILLIMI</span><h2 id="onboarding-title">Përgatitni biznesin në PostaFlow</h2><p class="muted-cell">{{ onboarding.completed }} nga {{ onboarding.total }} hapa të përfunduar</p></div>
+    <div class="quick-actions"><a class="btn btn-sm btn-light" href="{{ url_for('onboarding.index') }}">Shiko listën</a>
+    {% if can_manage_settings %}<form method="post" action="{{ url_for('onboarding.dismiss') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-light" type="submit" aria-label="Fshihe listën e fillimit"><i data-lucide="x"></i></button></form>{% endif %}</div>
+  </div>
+  <div class="progress mb-3" role="progressbar" aria-valuenow="{{ onboarding.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresi i fillimit"><div class="progress-bar" style="width: {{ onboarding.percent }}%"></div></div>
+  {% include "onboarding/_steps.html" %}
+</section>
+{% endif %}

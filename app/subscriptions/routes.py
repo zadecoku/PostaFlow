@@ -10,7 +10,7 @@ from ..models import (
 )
 from ..subscriptions.service import (
     effective_subscription_status, refresh_subscription_state, subscription_usage_summary,
-    usage_limit, utc_now,
+    subscription_time_remaining, usage_limit,
 )
 from ..tenant import current_business, require_permission
 
@@ -108,12 +108,8 @@ def index():
             "percent": percent,
             "warning": warning,
         })
-    remaining_trial_days = None
-    if subscription.status == "trialing" and subscription.trial_ends_at:
-        remaining_trial_days = max(
-            0,
-            (subscription.trial_ends_at - utc_now()).days,
-        )
+    remaining = subscription_time_remaining(subscription)
+    remaining_trial_days = remaining["days"] if remaining and remaining["kind"] == "trial" else None
     return render_template(
         "subscriptions/index.html",
         subscription=subscription,

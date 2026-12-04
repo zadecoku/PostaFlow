@@ -363,3 +363,118 @@ def reject_subscription_payment(payment_id):
     db.session.commit()
     flash("Kërkesa për pagesë u refuzua.", "success")
     return redirect(url_for("platform_admin.dashboard"))
+
+
+# --- Phase 6.4: support ticket management -------------------------------------
+
+@platform_admin_bp.route("/support")
+@platform_admin_required
+def support_tickets():
+    from ..models import SupportTicket
+    from ..support_service import CATEGORIES, PRIORITIES, STATUSES
+
+    status = request.args.get("status", "")
+    query = SupportTicket.query
+    if status in STATUSES:
+        query = query.filter(SupportTicket.status == status)
+    else:
+        status = ""
+    tickets = query.order_by(SupportTicket.last_activity_at.desc()).paginate(
+        page=request.args.get("page", 1, type=int), per_page=30, error_out=False
+    )
+    return render_template(
+        "platform_admin/support_index.html", tickets=tickets, status=status,
+        statuses=STATUSES, categories=CATEGORIES, priorities=PRIORITIES,
+    )
+
+
+@platform_admin_bp.route("/support/<int:ticket_id>")
+@platform_admin_required
+def support_ticket(ticket_id):
+    from ..models import SupportTicket
+    from ..support_service import CATEGORIES, PRIORITIES, STATUSES
+
+    ticket = db.session.get(SupportTicket, ticket_id) or abort(404)
+    return render_template(
+        "platform_admin/support_detail.html", ticket=ticket,
+        statuses=STATUSES, categories=CATEGORIES, priorities=PRIORITIES,
+    )
+
+
+@platform_admin_bp.route("/support/<int:ticket_id>/reply", methods=["POST"])
+@platform_admin_required
+def support_reply(ticket_id):
+    from ..models import SupportTicket, SupportTicketMessage
+    from ..notification_service import notify
+    from ..support_service import BODY_MAX, clean_text, validate_body
+
+    ticket = db.session.get(SupportTicket, ticket_id) or abort(404)
+    body = clean_text(request.form.get("body"), BODY_MAX)
+    internal = request.form.get("internal") == "on"
+    errors = validate_body(body)
+    if errors:
+        for error in errors:
+            flash(error, "error")
+        return redirect(url_for("platform_admin.support_ticket", ticket_id=ticket.id))
+    now = utc_now()
+    message = SupportTicketMessage(
+        ticket_id=ticket.id, business_id=ticket.business_id, author_id=current_user.id,
+        is_platform_admin=True, is_internal=internal, body=body, created_at=now,
+    )
+    db.session.add(message)
+    db.session.flush()
+    if not internal:
+        if ticket.status in ("open", "in_progress"):
+            ticket.status = "awaiting_customer"
+        ticket.last_activity_at = now
+        notify(
+            ticket.business_id, "support", f"support_reply:{message.id}",
+            f"Përgjigje e re për kërkesën #{ticket.id}",
+            ticket.subject, url_for("support.detail", ticket_id=ticket.id),
+            "info", user_ids=[ticket.created_by_id], now=now,
+        )
+    ticket.updated_at = now
+    _record_platform_action(
+        "support_internal_note" if internal else "support_reply", "support_ticket", ticket.id,
+        details=f"business_id={ticket.business_id};message_id={message.id}",
+    )
+    db.session.commit()
+    flash("Shënimi i brendshëm u ruajt." if internal else "Përgjigja u dërgua.", "success")
+    return redirect(url_for("platform_admin.support_ticket", ticket_id=ticket.id))
+
+
+@platform_admin_bp.route("/support/<int:ticket_id>/update", methods=["POST"])
+@platform_admin_required
+def support_update(ticket_id):
+    from ..models import SupportTicket
+    from ..support_service import PRIORITIES, STATUSES
+
+    ticket = db.session.get(SupportTicket, ticket_id) or abort(404)
+    status = request.form.get("status", ticket.status)
+    priority = request.form.get("priority", ticket.priority)
+    if status not in STATUSES or priority not in PRIORITIES:
+        abort(400)
+    changes = []
+    if status != ticket.status:
+        changes.append(f"status:{ticket.status}->{status}")
+        ticket.status = status
+        ticket.closed_at = utc_now() if status == "closed" else None
+    if priority != ticket.priority:
+        changes.append(f"priority:{ticket.priority}->{priority}")
+        ticket.priority = priority
+    assign = request.form.get("assign")
+    if assign == "me" and ticket.assigned_admin_id != current_user.id:
+        changes.append(f"assigned:{ticket.assigned_admin_id}->{current_user.id}")
+        ticket.assigned_admin_id = current_user.id
+    elif assign == "none" and ticket.assigned_admin_id is not None:
+        changes.append(f"assigned:{ticket.assigned_admin_id}->none")
+        ticket.assigned_admin_id = None
+    if changes:
+        ticket.updated_at = utc_now()
+        _record_platform_action(
+            "support_ticket_updated", "support_ticket", ticket.id,
+            details=f"business_id={ticket.business_id};" + ";".join(changes),
+        )
+        db.session.commit()
+        flash("Kërkesa u përditësua.", "success")
+    return redirect(url_for("platform_admin.support_ticket", ticket_id=ticket.id))

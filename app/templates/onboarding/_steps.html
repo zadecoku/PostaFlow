@@ -1,0 +1,11 @@
+<ol class="onboarding-steps">
+  {% for step in onboarding.steps %}
+  <li class="{{ 'is-done' if step.done else '' }}">
+    <span class="onboarding-check" aria-hidden="true"><i data-lucide="{{ 'circle-check' if step.done else 'circle' }}"></i></span>
+    <div><strong>{{ step.title }}</strong>{% if step.optional %} <small class="muted-cell">(opsionale)</small>{% endif %}<span>{{ step.description }}</span></div>
+    {% if step.done %}<span class="status-badge status-delivered">Përfunduar</span>
+    {% elif step.can_act %}<a class="btn btn-sm btn-light" href="{{ url_for(step.endpoint) }}">Fillo</a>
+    {% else %}<small class="muted-cell">Kërkon leje nga pronari</small>{% endif %}
+  </li>
+  {% endfor %}
+</ol>

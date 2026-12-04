@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Paneli — PostaFlow{% endblock %}
 {% block content %}
+{% include "onboarding/_dashboard_card.html" %}
 <section class="welcome-panel">
   <div><span class="eyebrow">PËRSHËNDETJE, {{ current_user.name.split(' ')[0]|upper }}</span><h1>{{ business.name }}</h1><p>Ja çfarë po ndodh me biznesin tënd sot.</p></div>
   <div class="welcome-date"><i data-lucide="calendar-days"></i>{{ today_label }}</div>

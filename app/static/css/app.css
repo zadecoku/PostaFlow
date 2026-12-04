@@ -363,3 +363,101 @@ svg { width: 18px; height: 18px; stroke-width: 1.8; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Phase 6.4 — notifications */
+.notification-bell { position: relative; }
+.notification-badge { position: absolute; top: 2px; right: 1px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; color: #fff; background: var(--danger); font-size: 9px; font-weight: 700; line-height: 17px; text-align: center; }
+.nav-count { margin-left: auto; min-width: 18px; padding: 1px 6px; border-radius: 999px; color: #fff; background: var(--primary); font-size: 9px; font-weight: 700; text-align: center; }
+.notification-list { overflow: hidden; }
+.notification-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.notification-item:last-child { border-bottom: 0; }
+.notification-item.is-unread { background: #F5F7FF; }
+.notification-dot { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #CBD5E1; }
+.severity-warning .notification-dot { background: var(--warning); }
+.severity-danger .notification-dot { background: var(--danger); }
+.severity-success .notification-dot { background: var(--success); }
+.severity-info .notification-dot { background: var(--secondary); }
+.notification-copy { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.notification-copy p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.notification-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 3px; color: var(--muted); font-size: 11px; }
+.notification-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.dev-email-body { margin: 10px 0 0; padding: 10px; border-radius: 8px; background: #F8FAFC; white-space: pre-wrap; font-size: 12px; }
+@media (max-width: 560px) {
+  .notification-item { flex-wrap: wrap; }
+  .notification-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* Phase 6.4 — public pages, help center, legal */
+.public-page { max-width: 1320px; padding: 24px 20px 40px; }
+.legal-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; max-width: 1320px; padding: 24px 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.legal-footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.legal-footer a { color: var(--muted); text-decoration: none; }
+.legal-footer a:hover { color: var(--primary); }
+.help-search { display: flex; gap: 8px; max-width: 680px; margin-bottom: 22px; }
+.help-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; margin-bottom: 22px; }
+.help-category, .help-faq, .help-article, .help-aside { padding: 18px 20px; }
+.help-category h2, .help-faq h2, .help-aside h2 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.help-category ul, .help-aside ul { margin: 0; padding: 0; list-style: none; }
+.help-category li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--border); }
+.help-category li span, .help-result span { color: var(--muted); font-size: 13px; }
+.help-category a, .help-aside a:not(.btn) { color: var(--text); text-decoration: none; }
+.help-category a:hover, .help-aside a:not(.btn):hover { color: var(--primary); }
+.help-faq details { padding: 10px 0; border-top: 1px solid var(--border); }
+.help-faq summary { font-weight: 600; cursor: pointer; }
+.help-faq p { margin: 8px 0 0; color: var(--muted); }
+.help-results { overflow: hidden; }
+.help-result { display: grid; gap: 2px; padding: 14px 18px; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.help-result small { color: var(--primary); font-size: 11px; font-weight: 600; }
+.help-breadcrumb { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+.help-breadcrumb a { color: var(--muted); }
+.help-article-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 280px); gap: 16px; align-items: start; }
+.help-article { overflow-wrap: anywhere; }
+.help-article h2 { margin-top: 20px; font-size: 17px; font-weight: 700; }
+.help-aside li { padding: 5px 0; }
+.help-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.legal-draft-banner { margin-bottom: 18px; padding: 14px 16px; border: 1px solid #FCD34D; border-radius: 10px; color: #92400E; background: #FFFBEB; }
+.legal-doc { max-width: 860px; padding: 22px 26px; overflow-wrap: anywhere; }
+.legal-doc h2 { margin-top: 22px; font-size: 17px; font-weight: 700; }
+.legal-doc .placeholder { padding: 0 4px; border-radius: 4px; color: #92400E; background: #FEF3C7; }
+@media (max-width: 860px) {
+  .help-article-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .help-search { flex-direction: column; }
+  .legal-doc { padding: 18px 16px; }
+}
+
+/* Phase 6.4 — support tickets */
+.ticket-thread { overflow: hidden; }
+.ticket-message { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.ticket-message:last-child { border-bottom: 0; }
+.ticket-message p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ticket-message.from-support { background: #F5F7FF; }
+.ticket-message.is-internal { background: #FFFBEB; }
+
+/* Phase 6.4 — onboarding */
+.onboarding-card { margin-bottom: 20px; padding: 18px 20px; }
+.onboarding-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.onboarding-card-head h2 { margin: 4px 0 2px; font-size: 17px; font-weight: 700; }
+.onboarding-progress { display: grid; gap: 6px; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
+.onboarding-steps { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.onboarding-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.onboarding-steps li > div { display: grid; flex: 1 1 auto; min-width: 0; gap: 2px; }
+.onboarding-steps li > div span { color: var(--muted); font-size: 13px; }
+.onboarding-check { color: #94A3B8; }
+.onboarding-steps li.is-done .onboarding-check { color: var(--success); }
+.onboarding-steps li.is-done strong { color: var(--muted); text-decoration: line-through; }
+@media (max-width: 560px) {
+  .onboarding-steps li { flex-wrap: wrap; }
+}
+.auth-legal-notice { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.auth-legal-links { width: 100%; margin: 14px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+.auth-legal-links a, .auth-legal-notice a { color: var(--muted); }
+
+/* Phase 6.4 verification fix: Bootstrap .visually-hidden labels (position:absolute) inside
+   wide tables escaped the horizontal scroller because it was not a containing block, which
+   widened the document (694px at a 390px viewport on /orders/) and made mobile browsers zoom out. */
+.table-responsive { position: relative; }
+.onboarding-card-head .quick-actions { align-items: flex-start; }
+.onboarding-card .progress-bar, .onboarding-progress .progress-bar { background: var(--primary); }
+.onboarding-card .progress, .onboarding-progress .progress { height: 8px; }

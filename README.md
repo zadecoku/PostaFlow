@@ -88,6 +88,16 @@ Platform-administrator access is provisioned only through the local development 
 - Analytical reports support protected CSV, XLSX, and PDF exports with selected business-timezone date ranges and spreadsheet formula protection.
 - Reporting calculations use existing historical snapshots and do not revalue historical orders with current costs.
 
+## Phase 6.4 notifications, help center and legal drafts
+
+- In-app notification center with unread badge, read/unread state, mark-all-read and per-category preferences. Alerts: low stock (variant-aware available stock), delayed orders (`ORDER_DELAY_DAYS`, default 2), delayed shipments (`SHIPMENT_DELAY_DAYS`, default 5), outstanding COD, trial/period expiry at 7/3/1/0 days, and support replies.
+- Run `python -m flask --app run.py generate-notifications` to scan all businesses (also triggered, throttled, when the dashboard or notification center opens).
+- Notification emails are stored in `email_outbox`; nothing is sent unless `NOTIFICATION_EMAILS_ENABLED=true` and SMTP are configured. In development, previews are at `/notifications/dev-email-outbox`. Purge with `flask purge-email-outbox --days 30`.
+- Help center at `/ndihme` with searchable Albanian articles, FAQ and contextual help from every module.
+- Support tickets at `/support`; platform administrators manage them at `/platform-admin/support`.
+- Onboarding checklist on the dashboard and at `/onboarding`.
+- Draft legal pages: `/privatesia`, `/kushtet`, `/politika-e-abonimit`, `/anulimi`, `/cookies`. They require professional legal review; see `docs/LEGAL_ASSUMPTIONS.md`.
+
 See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) for verified scope and remaining work. Production deployment is not enabled.
 
 ## Financial formulas

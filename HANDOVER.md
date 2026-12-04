@@ -2,15 +2,15 @@
 
 ## Handover purpose
 
-This document is the resume point for Claude Code after Phase 6.3. It describes the verified implementation without starting Phase 6.4 or changing the product scope.
+This document is the resume point after Phase 6.4. It describes the verified implementation without starting Phase 6.5 or changing the product scope.
 
 ## Project state
 
 - Product: Albanian multi-tenant Flask SaaS for order, customer, inventory, shipment, courier, return, expense, and financial management.
-- Current phase: **Phase 6.3 completed**
-- Next phase: **Phase 6.4 - Notifications, Help Center & Legal Pages**
-- Latest Alembic head: `1c4e7a9d3b52`
-- Latest complete automated result: **71 passing tests**
+- Current phase: **Phase 6.4 completed** (branch `phase-6.4`)
+- Next phase: **Phase 6.5 - Commercial integrations**
+- Latest Alembic head: `8b2f4d6a1c90`
+- Latest complete automated result: **101 passing tests**
 - Local SQLite integrity: `ok` where verified
 - Production status: **Not deployment-ready**
 
@@ -33,6 +33,7 @@ This document is the resume point for Claude Code after Phase 6.3. It describes 
   - `app/tenant.py`
   - `app/timeutils.py`
   - `app/email_service.py`
+  - `app/notification_service.py`, `app/support_service.py`, `app/onboarding_service.py`, `app/help/content.py` (Phase 6.4)
 
 ## Implemented modules
 
@@ -62,6 +63,7 @@ The migrations form this additive chain:
 10. `5f7c2a9e4b11` - authentication quota and email/password recovery tokens
 11. `7a3d1c9e6b42` - customer, catalog, and inventory
 12. `1c4e7a9d3b52` - advanced order management
+13. `8b2f4d6a1c90` - notifications, email outbox, support tickets, onboarding
 
 Apply migrations explicitly:
 
@@ -139,7 +141,10 @@ Back up `instance\postaflow.db` before upgrading an existing database. Do not us
 
 ## Known limitations
 
-- The managed browser could not change viewport `innerWidth` below 1024px in the last session. The 390px advanced-order layout is not visually browser-confirmed, although the CSS contract is corrected and wide tables are horizontally scrollable inside `.table-responsive`.
+- The 390px advanced-order layout was verified in Phase 6.4 with real headless Chrome viewport emulation; an overflow defect was fixed (see PROJECT_STATUS).
+- Notification emails are recorded in `email_outbox` but never transmitted while `NOTIFICATION_EMAILS_ENABLED=false`.
+- Legal pages are drafts pending professional review (`docs/LEGAL_ASSUMPTIONS.md`).
+- Recorded, not fixed: dashboard low-stock KPI ignores reserved stock/variants; `status_sq` duplicate keys; no CSP/security headers.
 - Bulk courier assignment remains incomplete.
 - Complete printable packing-list behavior remains incomplete.
 - No real SMTP provider, payment processor, courier API, or production deployment is active.
@@ -154,7 +159,6 @@ Back up `instance\postaflow.db` before upgrading an existing database. Do not us
 
 - Stop/verify the browser server and development ports before adding another server
 - Remove only explicitly identified synthetic browser database/download/screenshot artifacts; none are needed for application operation
-- Reconfirm the 390px advanced-order layout using an actual viewport-capable browser environment
 - Confirm whether stale project status text mentions removed or superseded limitations
 - Do not delete existing backups or the local SQLite database
 
@@ -162,13 +166,9 @@ Back up `instance\postaflow.db` before upgrading an existing database. Do not us
 
 This is the intended continuation sequence, not an instruction to implement beyond the next requested milestone.
 
-### Phase 6.4 - Notifications, Help Center & Legal Pages
-- In-app notifications and notification preferences
-- Help center with searchable Albanian articles and category navigation
-- Support/contact entry that is real and configurable
-- Privacy policy, terms, cookie/legal notices, and consent text
-- Notification authorization and tenant scoping
-- Browser, CSV/export, and regression coverage as each surface is implemented
+### Phase 6.4 - Notifications, Help Center & Legal Pages (completed)
+- See DEVELOPMENT_PLAN.md "Phase 6.4 completed"
+- Schedule `generate-notifications` and `purge-email-outbox` once a scheduler exists (Phase 6.6)
 
 ### Phase 6.5 - Commercial integrations
 - Real email provider and invitation/password notification delivery
@@ -201,7 +201,7 @@ This is the intended continuation sequence, not an instruction to implement beyo
 4. Do not change source code or database records during handover-only requests
 5. Run only focused tests first:
    ```powershell
-   python -m pytest -q tests/test_app.py -k "phase63_or_existing_focused_names"
+   python -m pytest -q tests/test_phase64.py
    ```
 6. For full verification:
    ```powershell
