@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Manifesti ditor — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">DËRGESAT</span><h1>Manifesti ditor</h1></div><button class="btn btn-secondary" onclick="window.print()"><i data-lucide="printer"></i> Printo</button></div>
+<form class="filter-bar no-print"><label class="visually-hidden" for="manifestDate">Data</label><input id="manifestDate" type="date" class="form-control" name="date" value="{{ date_text }}"><button class="btn btn-secondary">Shfaq</button></form>
+<section class="surface-card table-card"><div class="table-responsive"><table class="table data-table"><thead><tr><th>Gjurmimi</th><th>Porosia</th><th>Korrieri</th><th>Klienti</th><th>Telefoni</th><th>Adresa</th><th>Totali COD</th></tr></thead><tbody>{% for shipment in shipments %}<tr><td><strong>{{ shipment.tracking_number }}</strong></td><td>{{ shipment.order.order_number }}</td><td>{{ shipment.courier.name }}</td><td>{{ shipment.order.customer.name }}</td><td>{{ shipment.order.customer.phone }}</td><td>{{ shipment.order.customer.address }}, {{ shipment.order.customer.city }}</td><td>{{ shipment.order.total|money(business.currency) }}</td></tr>{% else %}<tr><td colspan="7"><div class="empty-state"><strong>Nuk ka dërgesa për këtë datë.</strong></div></td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

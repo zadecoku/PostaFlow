@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Statusi i verifikimit — PostaFlow{% endblock %}
+{% block public_content %}
+<main class="auth-page">
+  <section class="auth-card">
+    <a class="brand mb-4" href="/"><span class="brand-mark">PF</span><span class="brand-name">PostaFlow</span></a>
+    <h1>Verifikoni email-in</h1>
+    <p>Kontrolloni kutinë tuaj të email-it për lidhjen e verifikimit. Lidhja skadon pas 24 orësh dhe mund të përdoret vetëm një herë.</p>
+    {% if email %}<p class="muted">Adresa: <strong>{{ email }}</strong></p>{% endif %}
+    <a class="btn btn-primary w-100 mt-3" href="{{ url_for('auth.resend_verification') }}">Ridërgo email-in</a>
+  </section>
+</main>
+{% endblock %}

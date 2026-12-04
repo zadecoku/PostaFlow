@@ -1,0 +1,365 @@
+import json
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+from sqlalchemy import update
+
+from ..extensions import db
+from ..models import (
+    Business, BusinessSubscription, PlatformAuditLog, SubscriptionHistory,
+    SubscriptionPayment, SubscriptionPlan, User,
+)
+from ..subscriptions.service import (
+    add_subscription_history, effective_subscription_status,
+    start_or_extend_paid_period, utc_now,
+)
+from ..tenant import platform_admin_required
+
+
+platform_admin_bp = Blueprint("platform_admin", __name__, url_prefix="/platform-admin")
+MANAGEABLE_PLAN_KEYS = {"starter", "professional", "business"}
+PLAN_FEATURES = {
+    "core": "Menaxhimi bazë",
+    "shipping": "Dërgesat dhe korrierët",
+    "returns": "Kthimet",
+    "reconciliation": "Rakordimi i pagesave",
+    "expenses": "Shpenzimet",
+    "financial_analytics": "Analitika financiare",
+    "reports": "Raportet",
+    "team_management": "Menaxhimi i ekipit",
+}
+
+
+def _record_platform_action(action, object_type, object_id, details=None):
+    db.session.add(PlatformAuditLog(
+        actor_user_id=current_user.id,
+        action=action,
+        object_type=object_type,
+        object_id=str(object_id),
+        details=details,
+    ))
+
+
+def _is_ascii_integer(value):
+    return bool(value) and value.isascii() and value.isdecimal()
+
+
+def _platform_businesses_query():
+    return Business.query.order_by(Business.created_at.desc(), Business.id.desc())
+
+
+@platform_admin_bp.route("/")
+@platform_admin_required
+def dashboard():
+    now = utc_now()
+    active_subscriptions = BusinessSubscription.query.join(Business).filter(
+        Business.active.is_(True),
+        BusinessSubscription.status == "active",
+        BusinessSubscription.current_period_start <= now,
+        BusinessSubscription.current_period_end > now,
+    ).all()
+    monthly_recurring_revenue = sum(
+        (subscription.plan.monthly_price for subscription in active_subscriptions),
+        Decimal("0.00"),
+    )
+    return render_template(
+        "platform_admin/dashboard.html",
+        platform_admin=current_user,
+        business_count=Business.query.count(),
+        active_business_count=Business.query.filter_by(active=True).count(),
+        user_count=User.query.count(),
+        active_subscription_count=len(active_subscriptions),
+        monthly_recurring_revenue=monthly_recurring_revenue,
+        pending_payments=SubscriptionPayment.query.filter_by(status="pending")
+        .order_by(SubscriptionPayment.created_at.asc()).limit(100).all(),
+    )
+
+
+@platform_admin_bp.route("/businesses")
+@platform_admin_required
+def businesses():
+    page = request.args.get("page", 1, type=int)
+    pagination = _platform_businesses_query().paginate(
+        page=max(page, 1),
+        per_page=25,
+        error_out=False,
+    )
+    subscription_statuses = {
+        subscription.business_id: effective_subscription_status(subscription)
+        for subscription in BusinessSubscription.query.filter(
+            BusinessSubscription.business_id.in_(
+                [business.id for business in pagination.items]
+            )
+        ).all()
+    } if pagination.items else {}
+    return render_template(
+        "platform_admin/businesses.html",
+        platform_admin=current_user,
+        businesses=pagination,
+        subscription_statuses=subscription_statuses,
+    )
+
+
+@platform_admin_bp.route("/businesses/<int:business_id>/status", methods=["POST"])
+@platform_admin_required
+def set_business_status(business_id):
+    business = db.session.get(Business, business_id)
+    if business is None:
+        abort(404)
+    status = request.form.get("status", "")
+    if status not in {"active", "suspended"}:
+        abort(400)
+    is_active = status == "active"
+    if business.active == is_active:
+        abort(409)
+    business.active = is_active
+    _record_platform_action(
+        "business_reactivated" if is_active else "business_suspended",
+        "business",
+        business.id,
+    )
+    db.session.commit()
+    flash(
+        "Llogaria e biznesit u riaktivizua." if is_active else "Llogaria e biznesit u pezullua.",
+        "success",
+    )
+    return redirect(url_for("platform_admin.businesses"))
+
+
+@platform_admin_bp.route("/businesses/<int:business_id>/extend-trial", methods=["POST"])
+@platform_admin_required
+def extend_trial(business_id):
+    subscription = BusinessSubscription.query.filter_by(business_id=business_id).first()
+    if subscription is None:
+        abort(404)
+    if subscription.plan.key != "trial" or subscription.status not in {"trialing", "expired"}:
+        abort(409)
+    days_text = request.form.get("days", "")
+    if not _is_ascii_integer(days_text) or not 1 <= int(days_text) <= 90:
+        abort(400)
+    days = int(days_text)
+    now = utc_now()
+    base = subscription.trial_ends_at
+    if base is None or base < now:
+        base = now
+    subscription.status = "trialing"
+    subscription.trial_started_at = subscription.trial_started_at or now
+    subscription.trial_ends_at = base + timedelta(days=days)
+    subscription.updated_at = now
+    add_subscription_history(
+        subscription,
+        "trial_extended",
+        actor_user_id=current_user.id,
+        details=f"days={days};new_end={subscription.trial_ends_at.isoformat()}",
+    )
+    _record_platform_action(
+        "trial_extended",
+        "business_subscription",
+        subscription.id,
+        details=f"business_id={business_id};days={days}",
+    )
+    db.session.commit()
+    flash(f"Periudha e provës u zgjat me {days} ditë.", "success")
+    return redirect(url_for("platform_admin.businesses"))
+
+
+@platform_admin_bp.route("/plans", methods=["GET", "POST"])
+@platform_admin_required
+def plans():
+    if request.method == "POST":
+        plan_id = request.form.get("plan_id", type=int)
+        plan = db.session.get(SubscriptionPlan, plan_id) if plan_id else None
+        if plan is None or plan.key not in MANAGEABLE_PLAN_KEYS:
+            abort(404)
+        name = request.form.get("name", "").strip()
+        price_text = request.form.get("monthly_price", "").strip()
+        feature_keys = set(request.form.getlist("features"))
+        user_limit = request.form.get("users", "").strip()
+        orders_limit = request.form.get("orders_month", "").strip()
+        products_limit = request.form.get("active_products", "").strip()
+        if not name or len(name) > 80 or not feature_keys.issubset(PLAN_FEATURES):
+            abort(400)
+        if "core" not in feature_keys:
+            abort(400)
+        try:
+            price = Decimal(price_text)
+        except (InvalidOperation, ValueError):
+            abort(400)
+        if not price.is_finite() or price <= 0 or price > Decimal("99999999.99"):
+            abort(400)
+        price = price.quantize(Decimal("0.01"))
+        if user_limit and (
+            not _is_ascii_integer(user_limit)
+            or not 1 <= int(user_limit) <= 10000
+        ):
+            abort(400)
+        for limit_value in (orders_limit, products_limit):
+            if limit_value and (
+                not _is_ascii_integer(limit_value)
+                or not 1 <= int(limit_value) <= 100000
+            ):
+                abort(400)
+        if price != plan.monthly_price and SubscriptionPayment.query.filter_by(
+            plan_id=plan.id,
+            status="pending",
+        ).first():
+            abort(409)
+
+        previous_values = (
+            f"name={plan.name};price={plan.monthly_price};active={str(plan.active).lower()};"
+            f"features={plan.features_json};limits={plan.usage_limits_json}"
+        )
+        plan.name = name
+        plan.monthly_price = price
+        plan.currency = "ALL"
+        plan.features_json = json.dumps(sorted(feature_keys), separators=(",", ":"))
+        plan.usage_limits_json = json.dumps(
+            {
+                "users": int(user_limit) if user_limit else None,
+                "orders_month": int(orders_limit) if orders_limit else None,
+                "active_products": int(products_limit) if products_limit else None,
+            },
+            separators=(",", ":"),
+        )
+        plan.active = request.form.get("active") == "on"
+        _record_platform_action(
+            "subscription_plan_updated",
+            "subscription_plan",
+            plan.id,
+            details=(
+                f"key={plan.key};old=[{previous_values}];"
+                f"new=[name={name};price={price};active={str(plan.active).lower()}];"
+                f"features={','.join(sorted(feature_keys))};users={user_limit or 'unlimited'}"
+            ),
+        )
+        db.session.commit()
+        flash("Plani i abonimit u ruajt.", "success")
+        return redirect(url_for("platform_admin.plans"))
+
+    all_plans = SubscriptionPlan.query.order_by(SubscriptionPlan.monthly_price).all()
+    return render_template(
+        "platform_admin/plans.html",
+        platform_admin=current_user,
+        plans=all_plans,
+        plan_features_by_id={
+            plan.id: set(json.loads(plan.features_json))
+            for plan in all_plans
+        },
+        plan_limits_by_id={
+            plan.id: json.loads(plan.usage_limits_json)
+            for plan in all_plans
+        },
+        manageable_plan_keys=MANAGEABLE_PLAN_KEYS,
+        plan_features=PLAN_FEATURES,
+    )
+
+
+@platform_admin_bp.route("/audit")
+@platform_admin_required
+def audit_log():
+    page = request.args.get("page", 1, type=int)
+    audit_logs = PlatformAuditLog.query.order_by(
+        PlatformAuditLog.created_at.desc(),
+        PlatformAuditLog.id.desc(),
+    ).paginate(page=max(page, 1), per_page=50, error_out=False)
+    return render_template(
+        "platform_admin/audit.html",
+        platform_admin=current_user,
+        audit_logs=audit_logs,
+    )
+
+
+@platform_admin_bp.route("/subscriptions/payments/<int:payment_id>/confirm", methods=["POST"])
+@platform_admin_required
+def confirm_subscription_payment(payment_id):
+    payment = db.session.get(SubscriptionPayment, payment_id)
+    if payment is None:
+        abort(404)
+    if payment.status != "pending":
+        abort(409)
+
+    subscription = db.session.get(BusinessSubscription, payment.subscription_id)
+    plan = db.session.get(SubscriptionPlan, payment.plan_id)
+    if (
+        subscription is None
+        or plan is None
+        or subscription.business_id != payment.business_id
+        or payment.amount <= 0
+        or payment.amount != plan.monthly_price
+        or payment.currency != plan.currency
+    ):
+        abort(400)
+
+    now = utc_now()
+    result = db.session.execute(
+        update(SubscriptionPayment)
+        .where(
+            SubscriptionPayment.id == payment.id,
+            SubscriptionPayment.status == "pending",
+        )
+        .values(status="confirmed", confirmed_by=current_user.id, confirmed_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        db.session.rollback()
+        abort(409)
+
+    start_or_extend_paid_period(subscription, plan, now=now)
+    db.session.add(SubscriptionHistory(
+        business_id=payment.business_id,
+        subscription_id=subscription.id,
+        actor_user_id=current_user.id,
+        action="manual_payment_confirmed",
+        details=f"payment_id={payment.id};plan={plan.key};amount={payment.amount}",
+    ))
+    _record_platform_action(
+        "manual_payment_confirmed",
+        "subscription_payment",
+        payment.id,
+        details=f"business_id={payment.business_id};plan={plan.key};amount={payment.amount}",
+    )
+    db.session.commit()
+    flash("Pagesa u konfirmua dhe abonimi u aktivizua.", "success")
+    return redirect(url_for("platform_admin.dashboard"))
+
+
+@platform_admin_bp.route("/subscriptions/payments/<int:payment_id>/reject", methods=["POST"])
+@platform_admin_required
+def reject_subscription_payment(payment_id):
+    payment = db.session.get(SubscriptionPayment, payment_id)
+    if payment is None:
+        abort(404)
+    if payment.status != "pending":
+        abort(409)
+
+    now = utc_now()
+    result = db.session.execute(
+        update(SubscriptionPayment)
+        .where(
+            SubscriptionPayment.id == payment.id,
+            SubscriptionPayment.status == "pending",
+        )
+        .values(status="rejected", confirmed_by=current_user.id, confirmed_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        db.session.rollback()
+        abort(409)
+    db.session.add(SubscriptionHistory(
+        business_id=payment.business_id,
+        subscription_id=payment.subscription_id,
+        actor_user_id=current_user.id,
+        action="manual_payment_rejected",
+        details=f"payment_id={payment.id}",
+    ))
+    _record_platform_action(
+        "manual_payment_rejected",
+        "subscription_payment",
+        payment.id,
+        details=f"business_id={payment.business_id}",
+    )
+    db.session.commit()
+    flash("Kërkesa për pagesë u refuzua.", "success")
+    return redirect(url_for("platform_admin.dashboard"))

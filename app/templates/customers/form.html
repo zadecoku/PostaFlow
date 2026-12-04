@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Përditëso klientin' if customer else 'Klient i ri' }} — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">MARRËDHËNIET ME KLIENTËT</span><h1>{{ 'Përditëso klientin' if customer else 'Klient i ri' }}</h1></div></div>
+<form class="surface-card form-card" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="customerName">Emri i plotë</label><input id="customerName" class="form-control" name="name" value="{{ customer.name if customer else '' }}" autocomplete="name" required></div>
+    <div class="col-md-6"><label class="form-label" for="customerPhone">Numri kryesor</label><input id="customerPhone" class="form-control" name="phone" type="tel" value="{{ customer.phone if customer else '' }}" autocomplete="tel" required></div>
+    <div class="col-md-6"><label class="form-label" for="customerAlternatePhone">Numri alternativ</label><input id="customerAlternatePhone" class="form-control" name="alternate_phone" type="tel" value="{{ customer.alternate_phone if customer else '' }}"></div>
+    <div class="col-md-6"><label class="form-label" for="customerEmail">Email</label><input id="customerEmail" class="form-control" name="email" type="email" value="{{ customer.email if customer else '' }}" autocomplete="email"></div>
+    <div class="col-md-6"><label class="form-label" for="customerCity">Qyteti</label><input id="customerCity" class="form-control" name="city" value="{{ customer.city if customer else '' }}" autocomplete="address-level2" required></div>
+    <div class="col-md-6"><label class="form-label" for="customerAddress">Adresa kryesore</label><input id="customerAddress" class="form-control" name="address" value="{{ customer.address if customer else '' }}" autocomplete="street-address" required></div>
+    <div class="col-12"><label class="form-label">Shënime</label><textarea class="form-control" name="notes" rows="3">{{ customer.notes if customer else '' }}</textarea></div>
+  </div>
+  <div class="form-actions"><a class="btn btn-light" href="{{ url_for('customers.index') }}">Anulo</a><button class="btn btn-primary">Ruaj klientin</button></div>
+</form>
+{% endblock %}

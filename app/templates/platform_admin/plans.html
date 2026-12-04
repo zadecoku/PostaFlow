@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planet e abonimit · Administrimi PostaFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="container" style="padding-top:2rem;padding-bottom:3rem">
+    <a href="{{ url_for('platform_admin.dashboard') }}">← Paneli i platformës</a>
+    <header class="page-heading"><div><p class="eyebrow">ADMINISTRIMI I PLATFORMËS</p><h1>Planet e abonimit</h1><p>Ndryshimet zbatohen për bizneset që përdorin planin; ruani kujdesin ndaj abonimeve ekzistuese.</p></div></header>
+    <div class="kpi-grid">
+      {% for plan in plans %}
+      <section class="card">
+        <h2>{{ plan.name }}</h2>
+        <p>{{ plan.key }} · {{ "Aktiv" if plan.active else "Joaktiv" }} · {{ plan.monthly_price|money(plan.currency) }} / muaj</p>
+        {% if plan.key in manageable_plan_keys %}
+        <form method="post" action="{{ url_for('platform_admin.plans') }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="plan_id" value="{{ plan.id }}">
+          <label>Emri <input name="name" maxlength="80" value="{{ plan.name }}" required></label>
+          <label>Çmimi mujor (ALL) <input name="monthly_price" type="number" min="0.01" max="99999999.99" step="0.01" value="{{ '%.2f'|format(plan.monthly_price) }}" required></label>
+          <label>Përdorues maksimalë <input name="users" type="number" min="1" max="10000" value="{{ plan_limits_by_id[plan.id].get('users') or '' }}"></label>
+          <label>Porosi mujore <input name="orders_month" type="number" min="1" max="100000" value="{{ plan_limits_by_id[plan.id].get('orders_month') or '' }}" placeholder="Pa kufi"></label>
+          <label>Produkte aktive <input name="active_products" type="number" min="1" max="100000" value="{{ plan_limits_by_id[plan.id].get('active_products') or '' }}" placeholder="Pa kufi"></label>
+          <fieldset class="form-wide">
+            <legend>Funksionet</legend>
+            {% for feature, label in plan_features.items() %}
+            <label class="checkbox-label"><input type="checkbox" name="features" value="{{ feature }}" {% if feature in plan_features_by_id[plan.id] %}checked{% endif %}> {{ label }}</label>
+            {% endfor %}
+          </fieldset>
+          <label class="checkbox-label"><input type="checkbox" name="active" {% if plan.active %}checked{% endif %}> Plan i disponueshëm për zgjedhje</label>
+          <div class="form-actions"><button class="button button-primary" type="submit">Ruaj planin</button></div>
+        </form>
+        {% else %}
+        <p>Plani i brendshëm nuk mund të ndryshohet nga kjo faqe.</p>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+    <p class="muted">Lëreni kufirin e përdoruesve bosh për përdorim të pakufizuar. Monedha e planeve konfigurohet në ALL.</p>
+  </main>
+</body>
+</html>

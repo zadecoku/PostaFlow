@@ -1,0 +1,30 @@
+<section class="auth-card">
+  <a class="brand" href="{{ url_for('public.home') }}"><span class="brand-mark">PF</span><span class="brand-name">PostaFlow</span></a>
+  <p class="eyebrow">FTESË PËR EKIP</p>
+  <h1>Pranoni ftesën</h1>
+  <p>Jeni ftuar te <strong>{{ invitation.business.name }}</strong> si <strong>{{ invitation.role.name|capitalize }}</strong>.</p>
+  <p>Ftesa është për adresën <strong>{{ invitation.email }}</strong> dhe skadon më {{ invitation.expires_at|sqdate }}.</p>
+  {% if current_user.is_authenticated %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button button-primary" type="submit">Prano ftesën</button>
+  </form>
+  {% elif account_exists %}
+  <p>Kjo adresë ka tashmë llogari. Hyni me llogarinë përkatëse për ta pranuar ftesën.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button button-primary" type="submit">Vazhdo te hyrja</button>
+  </form>
+  {% else %}
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Emri
+      <input name="name" maxlength="120" autocomplete="name" required>
+    </label>
+    <label>Fjalëkalimi
+      <input type="password" name="password" minlength="8" autocomplete="new-password" required>
+    </label>
+    <button class="button button-primary" type="submit">Krijo llogarinë dhe prano</button>
+  </form>
+  {% endif %}
+</section>

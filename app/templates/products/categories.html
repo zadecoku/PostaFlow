@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Kategoritë — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KATALOGU</span><h1>Kategoritë</h1></div></div>
+<form class="surface-card form-card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="row g-3"><div class="col-md-8"><label class="form-label">Emri i kategorisë</label><input class="form-control" name="name" required></div><div class="col-md-4 d-flex align-items-end"><button class="btn btn-primary w-100">Shto kategorinë</button></div></div></form>
+<section class="surface-card table-card"><div class="table-responsive"><table class="table data-table"><thead><tr><th>Kategoria</th><th>Produkte</th><th>Statusi</th><th></th></tr></thead><tbody>
+{% for category in categories %}<tr><td><form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="category_id" value="{{ category.id }}"><input class="form-control form-control-sm" name="name" value="{{ category.name }}" required><button class="btn btn-sm btn-secondary">Ruaj</button></form></td><td>{{ counts[category.id] }}</td><td>{{ 'Aktive' if category.active else 'Arkivuar' }}</td><td>{% if category.active %}<form method="post" action="{{ url_for('products.archive_category', category_id=category.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-secondary">Arkivo</button></form>{% else %}<form method="post" action="{{ url_for('products.restore_category', category_id=category.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-secondary">Rikthe</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="4"><div class="empty-state">Nuk ka kategori.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

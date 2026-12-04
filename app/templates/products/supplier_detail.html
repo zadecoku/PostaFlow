@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }} — Furnitori{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">FURNITORI</span><h1>{{ supplier.name }}</h1></div><a class="btn btn-light" href="{{ url_for('products.suppliers') }}">Të gjithë furnitorët</a></div>
+<section class="surface-card form-card"><div class="row g-3">
+<div class="col-md-4"><strong>Kompanija</strong><p>{{ supplier.company_name or '—' }}</p></div>
+<div class="col-md-4"><strong>Personi kontaktues</strong><p>{{ supplier.contact_person or '—' }}</p></div>
+<div class="col-md-4"><strong>Telefon</strong><p>{{ supplier.phone or '—' }}</p></div>
+<div class="col-md-4"><strong>Email</strong><p>{{ supplier.email or '—' }}</p></div>
+<div class="col-md-4"><strong>Shteti</strong><p>{{ supplier.country or '—' }}</p></div>
+<div class="col-md-4"><strong>Qyteti</strong><p>{{ supplier.city or '—' }}</p></div>
+<div class="col-12"><strong>Adresa</strong><p>{{ supplier.address or '—' }}</p></div>
+<div class="col-12"><strong>Shënime</strong><p>{{ supplier.notes or '—' }}</p></div>
+</div></section>
+<section class="surface-card table-card"><div class="section-heading"><h2>Produktet e furnitorit</h2></div><div class="table-responsive"><table class="table data-table"><thead><tr><th>Produkti</th><th>SKU</th><th>Stoku fizik</th></tr></thead><tbody>
+{% for product in products %}<tr><td><a href="{{ url_for('products.detail', product_id=product.id) }}">{{ product.name }}</a></td><td>{{ product.sku }}</td><td>{{ product.stock_quantity }}</td></tr>{% else %}<tr><td colspan="3"><div class="empty-state">Ky furnitor nuk ka produkte të lidhura.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

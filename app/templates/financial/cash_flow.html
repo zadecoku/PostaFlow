@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Fluksi i parasë — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">FINANCAT</span><h1>Fluksi i parasë</h1></div></div>
+<form class="filter-bar"><input class="form-control" type="date" name="start" value="{{ start.strftime('%Y-%m-%d') }}"><input class="form-control" type="date" name="end" value="{{ end_display }}"><button class="btn btn-secondary">Apliko</button></form>
+<div class="kpi-grid">
+<article class="kpi-card"><div><span>Pagesa direkte nga klientët</span><strong>{{ direct_received|money(current_business.currency) }}</strong></div></article>
+<article class="kpi-card"><div><span>Transferuar nga korrierët</span><strong>{{ courier_received|money(current_business.currency) }}</strong></div></article>
+<article class="kpi-card"><div><span>COD në pritje</span><strong>{{ outstanding|money(current_business.currency) }}</strong></div></article>
+<article class="kpi-card"><div><span>Pagesa shpenzimesh</span><strong>{{ expense_payments|money(current_business.currency) }}</strong></div></article>
+<article class="kpi-card"><div><span>Pagesa rimbursimesh</span><strong>{{ refund_payments|money(current_business.currency) }}</strong></div></article>
+<article class="kpi-card"><div><span>Lëvizje neto e regjistruar</span><strong>{{ net_movement|money(current_business.currency) }}</strong></div></article>
+</div>
+<div class="alert alert-warning mt-3">Kjo faqe paraqet lëvizje reale të parasë të regjistruara. Fitimi kontabël i vlerësuar nuk është të njëjtë me disponueshmërinë e parasë. Nuk shfaqet bilanc banke pa të dhëna të bilancit të regjistruar.</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Inventari — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KATALOGU DHE INVENTARI</span><h1>Inventari</h1></div><a class="btn btn-secondary" href="{{ url_for('products.index') }}">Produktet</a></div>
+<section class="kpi-grid">
+  <article class="kpi-card"><span>Produkte aktive</span><strong>{{ active_products }}</strong></article>
+  <article class="kpi-card"><span>Variante aktive</span><strong>{{ active_variants }}</strong></article>
+  <article class="kpi-card"><span>Stok fizik</span><strong>{{ physical }}</strong></article>
+  <article class="kpi-card"><span>I rezervuar</span><strong>{{ reserved }}</strong></article>
+  <article class="kpi-card"><span>Në disponim</span><strong>{{ available }}</strong></article>
+  <article class="kpi-card"><span>Produktet me stok të ulët</span><strong>{{ low_count }}</strong></article>
+  <article class="kpi-card"><span>Në stok zero</span><strong>{{ out_count }}</strong></article>
+  <article class="kpi-card"><span>Vlera kostos fizike</span><strong>{{ cost_value|money(current_business.currency) }}</strong></article>
+  <article class="kpi-card"><span>Vlera e mundshme me shitje</span><strong>{{ retail_value|money(current_business.currency) }}</strong></article>
+</section>
+<form class="filter-bar" role="search">
+  <input class="form-control" name="q" value="{{ search }}" placeholder="Emër ose SKU">
+  <select class="form-control" name="category"><option value="">Të gjitha kategoritë</option>{% for category in categories %}<option value="{{ category.id }}" {% if category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+  <select class="form-control" name="supplier"><option value="">Të gjithë furnitorët</option>{% for supplier in suppliers %}<option value="{{ supplier.id }}" {% if supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}</option>{% endfor %}</select>
+  <select class="form-control" name="stock_status"><option value="">Të gjitha gjendjet</option><option value="low" {% if stock_status == 'low' %}selected{% endif %}>Stok i ulët</option><option value="out" {% if stock_status == 'out' %}selected{% endif %}>Stok zero</option><option value="available" {% if stock_status == 'available' %}selected{% endif %}>Në disponim</option></select>
+  <button class="btn btn-secondary">Filtro</button>
+</form>
+<section class="surface-card table-card"><div class="table-responsive"><table class="table data-table"><thead><tr><th>Produkti</th><th>Kategoria</th><th>Furnitori</th><th>Fizik</th><th>I rezervuar</th><th>Në disponim</th><th>Statusi</th></tr></thead><tbody>
+{% for product in products %}<tr><td><a href="{{ url_for('products.detail', product_id=product.id) }}"><strong>{{ product.name }}</strong></a></td><td>{{ product.category.name if product.category else 'Pa kategori' }}</td><td>{{ product.supplier.name if product.supplier else '—' }}</td><td>{{ product.inventory_physical }}</td><td>{{ product.inventory_reserved }}</td><td>{{ product.inventory_available }}</td><td>{% if product.inventory_out %}<span class="status-badge status-returned">Stok zero</span>{% elif product.inventory_low %}<span class="status-badge status-pending">Stok i ulët</span>{% else %}<span class="stock-available">Në rregull</span>{% endif %}</td></tr>{% else %}<tr><td colspan="7"><div class="empty-state">Nuk ka rezultate për këtë filtër.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

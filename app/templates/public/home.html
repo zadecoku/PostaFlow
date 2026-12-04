@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}PostaFlow — Menaxho. Dërgo. Fito.{% endblock %}
+{% block public_content %}
+<nav class="landing-nav container">
+  <a class="brand landing-brand" href="/"><span class="brand-mark">PF</span><span class="brand-name">PostaFlow</span></a>
+  <div><a class="landing-anchor" href="#planet">Planet</a><a class="landing-anchor" href="#pyetje">Pyetje</a>{% if current_user.is_authenticated %}<a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Shko te paneli</a>{% else %}<a href="{{ url_for('auth.login') }}" class="btn btn-link">Hyr</a><a href="{{ url_for('auth.register') }}" class="btn btn-primary">Fillo falas</a>{% endif %}</div>
+</nav>
+<header class="hero container">
+  <div class="hero-copy">
+    <span class="eyebrow">MENAXHIMI I BIZNESIT ONLINE</span>
+    <h1>Menaxho biznesin tënd online nga një platformë e vetme.</h1>
+    <p>Organizo porositë, kontrollo dërgesat, menaxho stokun dhe kupto fitimin real të biznesit tënd.</p>
+    <div class="hero-actions"><a href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-primary btn-lg">{{ "Shko te paneli" if current_user.is_authenticated else "Fillo provën 14-ditore" }}</a></div>
+  </div>
+  <div class="hero-card" aria-hidden="true">
+    <div class="product-illustration">
+      <div class="illustration-heading"><span>PF</span> Përmbledhje e biznesit</div>
+      {% for icon in ['shopping-bag','package','truck'] %}<div class="illustration-row"><span class="illustration-thumb"><i data-lucide="{{ icon }}"></i></span><span class="illustration-lines"><i></i><i></i></span><span class="illustration-status">Në rregull</span></div>{% endfor %}
+    </div>
+  </div>
+</header>
+<section class="container feature-grid">
+  <article><i data-lucide="shopping-bag"></i><h3>Porositë</h3><p>Ndjek çdo porosi nga regjistrimi deri te dorëzimi.</p></article>
+  <article><i data-lucide="package"></i><h3>Stoku</h3><p>Kontrollo nivelin dhe shmang stoqet negative.</p></article>
+  <article><i data-lucide="truck"></i><h3>Kurierët</h3><p>Organizo dërgesat dhe pagesat cash-on-delivery.</p></article>
+</section>
+<section class="pricing-section container" id="planet">
+  <header class="section-intro">
+    <p class="eyebrow">PLANE TË QARTA</p>
+    <h2>Zgjidh planin që i përshtatet biznesit tënd.</h2>
+    <p>Çmimet dhe funksionet shfaqen nga planet aktuale të konfiguruara në platformë.</p>
+  </header>
+  <div class="pricing-grid">
+    {% for plan in plans %}
+    <article class="pricing-card {% if plan.key == 'professional' %}pricing-featured{% endif %}">
+      <h3>{{ plan.name }}</h3>
+      <p class="pricing-amount">{{ plan.monthly_price|money(plan.currency) }}<span> / muaj</span></p>
+      <p class="pricing-limit">{% if plan_limits[plan.id] is none %}Përdorues pa kufi{% else %}Deri në {{ plan_limits[plan.id] }} përdorues{% endif %}</p>
+      <ul>{% for feature in plan_features[plan.id] %}<li>{{ feature }}</li>{% endfor %}</ul>
+      <a class="btn {{ 'btn-primary' if plan.key == 'professional' else 'btn-secondary' }}" href="{{ url_for('dashboard.index') if current_user.is_authenticated else url_for('auth.register') }}">{{ "Shko te paneli" if current_user.is_authenticated else "Fillo provën falas" }}</a>
+    </article>
+    {% else %}
+    <p class="empty-state">Planet do të shfaqen pasi të konfigurohen.</p>
+    {% endfor %}
+  </div>
+</section>
+<section class="faq-section container" id="pyetje">
+  <header class="section-intro"><p class="eyebrow">PYETJE TË SHPESHTA</p><h2>Si funksionon PostaFlow?</h2></header>
+  <div class="faq-grid">
+    <article><h3>Sa zgjat prova falas?</h3><p>Çdo biznes i ri fillon me një periudhë prove 14-ditore.</p></article>
+    <article><h3>A ka pagesë automatike?</h3><p>Jo. PostaFlow nuk aktivizon pagesa automatike; kërkesat e rinovimit regjistrohen dhe verifikohen manualisht.</p></article>
+    <article><h3>A është sistem kontabiliteti i certifikuar?</h3><p>Jo. PostaFlow është platformë menaxhimi dhe analitike, jo sistem i certifikuar kontabiliteti ose fiskalizimi.</p></article>
+  </div>
+</section>
+{% if public_contact_email %}
+<section class="contact-section container" id="kontakt">
+  <h2>Na kontakto</h2>
+  <p><a href="mailto:{{ public_contact_email|e }}">{{ public_contact_email }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Përmbledhje financiare — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">FINANCAT</span><h1>Përmbledhje financiare</h1></div></div>
+<form class="filter-bar"><label class="visually-hidden" for="financialStart">Nga</label><input id="financialStart" class="form-control" type="date" name="start" value="{{ start.strftime('%Y-%m-%d') }}"><label class="visually-hidden" for="financialEnd">Deri</label><input id="financialEnd" class="form-control" type="date" name="end" value="{{ end_display }}"><button class="btn btn-secondary">Apliko</button></form>
+<div class="kpi-grid">
+<article class="kpi-card"><div><span>Të ardhurat mujore</span><strong>{{ metrics.confirmed_revenue|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="wallet-cards"></i></span></article>
+<article class="kpi-card"><div><span>Fitimi bruto</span><strong>{{ metrics.gross_profit|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="trending-up"></i></span></article>
+<article class="kpi-card"><div><span>Shpenzimet totale</span><strong>{{ metrics.recorded_expenses|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="receipt-text"></i></span></article>
+<article class="kpi-card"><div><span>Fitimi operativ i vlerësuar</span><strong>{{ metrics.estimated_operating_profit|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="chart-no-axes-combined"></i></span></article>
+<article class="kpi-card"><div><span>Borxhi i korrierëve</span><strong>{{ metrics.outstanding_courier_payments|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="truck"></i></span></article>
+<article class="kpi-card"><div><span>Fondet e marra</span><strong>{{ metrics.funds_received|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="badge-dollar-sign"></i></span></article>
+<article class="kpi-card"><div><span>Humbje nga kthimet</span><strong>{{ metrics.return_expenses|money(current_business.currency) }}</strong></div><span class="kpi-icon"><i data-lucide="rotate-ccw"></i></span></article>
+<article class="kpi-card"><div><span>Marzhi i fitimit</span><strong>{{ metrics.profit_margin }}%</strong></div><span class="kpi-icon"><i data-lucide="percent"></i></span></article>
+</div>
+<div class="analytics-grid mt-3">
+<section class="surface-card chart-card"><div class="section-heading"><div><h2>Të ardhurat kundrejt shpenzimeve</h2><p>12 muajt e fundit sipas të dhënave reale</p></div></div><div class="chart-wrap"><canvas id="financialBars"></canvas></div></section>
+<section class="surface-card chart-card"><div class="section-heading"><div><h2>Shpërndarja e shpenzimeve</h2><p>Vetëm shpenzime aktive në periudhën e zgjedhur</p></div></div>{% if chart_data.expenseValues|sum > 0 %}<div class="status-chart-wrap"><canvas id="expenseChart"></canvas></div>{% else %}<div class="chart-empty"><strong>Nuk ka shpenzime për këtë periudhë</strong><p>Të dhënat do të shfaqen pas regjistrimit të shpenzimeve.</p></div>{% endif %}</section>
+</div>
+<section class="surface-card chart-card mt-3"><div class="section-heading"><div><h2>Trendi i fitimit operativ</h2><p>Sipas kalkulimeve të motorit financiar central</p></div></div><div class="chart-wrap"><canvas id="profitChart"></canvas></div></section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const data={{ chart_data|tojson }};
+if(document.getElementById('financialBars')) new Chart(document.getElementById('financialBars'),{type:'bar',data:{labels:data.labels,datasets:[{label:'Të ardhurat',data:data.revenue,backgroundColor:'#4F46E5'},{label:'Shpenzimet',data:data.expenses,backgroundColor:'#CBD5E1'}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+if(document.getElementById('expenseChart')) new Chart(document.getElementById('expenseChart'),{type:'doughnut',data:{labels:data.expenseCategories,datasets:[{data:data.expenseValues,backgroundColor:['#4F46E5','#818CF8','#F59E0B','#16A34A','#0EA5E9','#CBD5E1','#EC4899','#14B8A6']}]},options:{maintainAspectRatio:false,cutout:'72%',plugins:{legend:{position:'bottom'}}}});
+if(document.getElementById('profitChart')) new Chart(document.getElementById('profitChart'),{type:'line',data:{labels:data.labels,datasets:[{label:'Fitimi operativ',data:data.profit,borderColor:'#4F46E5',backgroundColor:'rgba(79,70,229,.10)',fill:true,tension:.35}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+</script>
+{% endblock %}

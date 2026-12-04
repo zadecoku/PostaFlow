@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Produkt i ri — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KATALOGU DHE INVENTARI</span><h1>Produkt i ri</h1></div></div>
+<form class="surface-card form-card" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label">Emri</label><input class="form-control" name="name" value="{{ product.name if product else '' }}" required></div>
+<div class="col-md-6"><label class="form-label">SKU</label><input class="form-control" name="sku" value="{{ product.sku if product else '' }}" required></div>
+<div class="col-md-6"><label class="form-label">Barcode</label><input class="form-control" name="barcode" value="{{ product.barcode if product else '' }}"></div>
+<div class="col-md-6"><label class="form-label">Kategori</label><select class="form-control" name="category_id"><option value="">Pa kategori</option>{% for category in categories %}<option value="{{ category.id }}" {% if product and product.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label">Furnitor</label><select class="form-control" name="supplier_id"><option value="">Pa furnitor</option>{% for supplier in suppliers %}<option value="{{ supplier.id }}" {% if product and product.supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label">Përshkrimi</label><textarea class="form-control" name="description" rows="3">{{ product.description if product else '' }}</textarea></div>
+<div class="col-md-6"><label class="form-label" for="sellingPrice">Çmimi i shitjes (lekë)</label><input id="sellingPrice" class="form-control" name="selling_price" type="number" step="0.01" min="0" value="{{ product.selling_price if product else '' }}" required></div>
+<div class="col-md-6"><label class="form-label" for="purchaseCost">Kostoja e blerjes (lekë)</label><input id="purchaseCost" class="form-control" name="purchase_cost" type="number" step="0.01" min="0" value="{{ product.purchase_cost if product else '0' }}"></div>
+<div class="col-md-6"><label class="form-label">Stoku fillestar</label><input class="form-control" name="stock" type="number" min="0" value="0" {% if product %}disabled{% endif %}></div>
+<div class="col-md-6"><label class="form-label">Stoku minimal</label><input class="form-control" name="minimum_stock" type="number" min="0" value="{{ product.minimum_stock if product else 5 }}"></div>
+</div><div class="form-actions"><a class="btn btn-light" href="{{ url_for('products.index') }}">Anulo</a><button class="btn btn-primary">Ruaj produktin</button></div>
+</form>
+{% endblock %}

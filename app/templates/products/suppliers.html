@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Furnitorët — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KATALOGU</span><h1>Furnitorët</h1></div></div>
+<form class="surface-card form-card" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label">Emri i furnitorit</label><input class="form-control" name="name" required></div>
+<div class="col-md-6"><label class="form-label">Emri i kompanisë</label><input class="form-control" name="company_name"></div>
+<div class="col-md-4"><label class="form-label">Personi kontaktues</label><input class="form-control" name="contact_person"></div>
+<div class="col-md-4"><label class="form-label">Telefon</label><input class="form-control" name="phone"></div>
+<div class="col-md-4"><label class="form-label">Email</label><input class="form-control" name="email" type="email"></div>
+<div class="col-md-4"><label class="form-label">Shteti</label><input class="form-control" name="country"></div>
+<div class="col-md-4"><label class="form-label">Qyteti</label><input class="form-control" name="city"></div>
+<div class="col-md-4"><label class="form-label">Adresa</label><input class="form-control" name="address"></div>
+<div class="col-12"><label class="form-label">Shënime</label><textarea class="form-control" name="notes" rows="3"></textarea></div>
+</div><div class="form-actions"><button class="btn btn-primary">Ruaj furnitorin</button></div></form>
+<section class="surface-card table-card"><div class="table-responsive"><table class="table data-table"><thead><tr><th>Furnitori</th><th>Kontakt</th><th>Qyteti</th><th>Statusi</th><th></th></tr></thead><tbody>
+{% for supplier in suppliers %}<tr><td><a href="{{ url_for('products.supplier_detail', supplier_id=supplier.id) }}"><strong>{{ supplier.name }}</strong></a>{% if supplier.company_name %}<br><span class="muted">{{ supplier.company_name }}</span>{% endif %}</td><td>{{ supplier.phone or supplier.email or '—' }}</td><td>{{ supplier.city or '—' }}</td><td>{{ 'Aktiv' if supplier.active else 'Arkivuar' }}</td><td>{% if supplier.active %}<form method="post" action="{{ url_for('products.archive_supplier', supplier_id=supplier.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-secondary">Arkivo</button></form>{% else %}<form method="post" action="{{ url_for('products.restore_supplier', supplier_id=supplier.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-secondary">Rikthe</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="5"><div class="empty-state">Nuk ka furnitorë.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

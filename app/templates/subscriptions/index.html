@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Abonimi · PostaFlow{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">ADMINISTRIMI</p><h1>Abonimi</h1><p>Shikoni planin dhe historikun e pagesave të biznesit.</p></div>
+</section>
+<section class="card">
+  <div class="section-heading">
+    <div><h2>{{ subscription.plan.name }}</h2><p>Statusi: <strong>{{ subscription_status|status_sq }}</strong></p></div>
+    <div>
+      {% if subscription_status == "trialing" %}
+      <p>Periudha provuese përfundon: <strong>{{ subscription.trial_ends_at|sqdate }}</strong></p>
+      {% elif subscription.current_period_end %}
+      <p>Periudha aktuale përfundon: <strong>{{ subscription.current_period_end|sqdate }}</strong></p>
+      {% endif %}
+    </div>
+  </div>
+  {% if subscription_status == "trialing" %}
+  <p>Qasje prove pa pagesë për 14 ditë.</p>
+  {% elif subscription.plan.key != "legacy" %}
+  <p>Çmimi i planit: <strong>{{ subscription.plan.monthly_price|money(subscription.plan.currency) }} / muaj</strong></p>
+  {% endif %}
+  {% if subscription_status == "expired" %}
+  <div class="alert alert-warning">Plani është skaduar. Qasja është vetëm për lexim dhe eksport deri në konfirmimin e rinovimit.</div>
+  {% elif subscription_status == "grandfathered" %}
+  <p class="muted">Qasja ekzistuese është ruajtur gjatë migrimit; nuk ka pagesa të regjistruara për këtë status.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="section-heading">
+    <div><h2>Përdorimi i planit</h2><p>Periudha e aplikueshme: <strong>{{ usage.period_start|sqdate }} – {{ usage.period_end|sqdate }}</strong></p></div>
+    {% if remaining_trial_days is not none %}
+    <div><strong>{{ remaining_trial_days }}</strong> ditë prove të mbetura</div>
+    {% endif %}
+  </div>
+  <div class="usage-grid">
+    {% for item in usage_items %}
+    <article class="usage-item">
+      <div class="section-heading"><h3>{{ item.label }}</h3><strong>{{ item.current }}{% if item.limit is not none %} / {{ item.limit }}{% else %} / Pa kufi{% endif %}</strong></div>
+      {% if item.limit is none %}
+      <p class="muted">Pa kufi të caktuar për këtë plan.</p>
+      {% else %}
+      <div class="usage-progress" role="progressbar" aria-label="{{ item.label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.percent }}">
+        <span style="width: {{ item.percent }}%"></span>
+      </div>
+      <p><strong>{{ item.remaining }}</strong> të mbetura</p>
+      {% if item.warning %}<div class="alert {% if item.percent >= 100 %}alert-danger{% elif item.percent >= 90 %}alert-warning{% else %}alert-info{% endif %}">{{ item.warning }}</div>{% endif %}
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% if subscription_status == "expired" %}
+  <div class="alert alert-warning"><strong>Qasje e kufizuar:</strong> rekordet ekzistuese mund të shihen dhe eksportohen, por nuk mund të shtohen resurse të reja. Konfirmoni një rinovim për të hequr kufizimin.</div>
+  {% endif %}
+  {% if can_manage_subscription %}
+  <div class="form-actions"><a class="button button-primary" href="#pagesa-manuale">Zgjidh ose rinovo planin</a></div>
+  {% endif %}
+</section>
+
+{% if can_manage_subscription %}
+<section class="card" id="pagesa-manuale">
+  <h2>Regjistro pagesë manuale</h2>
+  <p>Pagesat nuk procesohen online. Kërkesa shënohet në pritje dhe duhet të konfirmohet nga administratori i platformës.</p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Plani
+      <select name="plan_key" required>
+        {% for plan in plans %}
+        <option value="{{ plan.key }}">{{ plan.name }} · {{ plan.monthly_price|money(plan.currency) }} / muaj</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Referenca e pagesës
+      <input name="reference" maxlength="120" required>
+    </label>
+    <label class="form-wide">Shënim (opsional)
+      <input name="note" maxlength="500">
+    </label>
+    <div class="form-actions"><button class="button button-primary" type="submit">Dërgo për verifikim</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Historiku i pagesave</h2>
+  {% if payments %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Data</th><th>Plani</th><th>Shuma</th><th>Referenca</th><th>Statusi</th></tr></thead>
+    <tbody>{% for payment in payments %}<tr>
+      <td>{{ payment.created_at|sqdate }}</td><td>{{ payment.plan.name }}</td>
+      <td>{{ payment.amount|money(payment.currency) }}</td><td>{{ payment.reference }}</td>
+      <td><span class="status-badge status-{{ payment.status }}">{{ payment.status|status_sq }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty-state">Nuk ka pagesa manuale të regjistruara.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Historiku i abonimit</h2>
+  {% if history %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Data</th><th>Veprimi</th><th>Detajet</th></tr></thead>
+    <tbody>{% for event in history %}<tr><td>{{ event.created_at|sqdate }}</td><td>{{ event.action }}</td><td>{{ event.details or "—" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty-state">Nuk ka histori të regjistruar.</p>{% endif %}
+</section>
+{% endblock %}

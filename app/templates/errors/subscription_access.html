@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Qasja në plan · PostaFlow{% endblock %}
+{% block content %}
+<section class="card empty-state">
+  <h1>Qasja nuk është e disponueshme</h1>
+  <p>{{ message }}</p>
+  {% if can_manage_subscription %}
+  <a class="button button-primary" href="{{ url_for('subscriptions.index') }}">Shiko abonimin</a>
+  {% else %}
+  <p>Kontaktoni pronarin e biznesit për detajet e planit.</p>
+  {% endif %}
+</section>
+{% endblock %}

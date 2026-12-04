@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Regjistrohu — PostaFlow{% endblock %}
+{% block public_content %}
+<main class="auth-page">
+  <form class="auth-card" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <a class="brand mb-4" href="/"><span class="brand-mark">PF</span><span class="brand-name">PostaFlow</span></a>
+    <h1>Krijo punëtori</h1>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>{% endfor %}
+    <label class="form-label">Emri juaj</label><input class="form-control" name="name" autocomplete="name" required>
+    <label class="form-label mt-3">Emri i biznesit</label><input class="form-control" name="business_name" autocomplete="organization" required>
+    <label class="form-label mt-3">Adresa e email-it</label><input class="form-control" type="email" name="email" autocomplete="email" required>
+    <label class="form-label mt-3">Fjalëkalimi</label>
+    <div class="password-field"><input class="form-control" id="register-password" type="password" name="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-password-target="register-password" aria-label="Shfaq ose fsheh fjalëkalimin">Shfaq</button></div>
+    <label class="form-label mt-3">Konfirmoni fjalëkalimin</label>
+    <div class="password-field"><input class="form-control" id="register-password-confirm" type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-password-target="register-password-confirm" aria-label="Shfaq ose fsheh konfirmimin e fjalëkalimit">Shfaq</button></div>
+    <button class="btn btn-primary w-100 mt-4" type="submit">Fillo</button>
+  </form>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('[data-password-target]').forEach(button => button.addEventListener('click', () => {
+  const input = document.getElementById(button.dataset.passwordTarget);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  button.textContent = show ? 'Fsheh' : 'Shfaq';
+  button.setAttribute('aria-pressed', String(show));
+}));
+</script>
+{% endblock %}

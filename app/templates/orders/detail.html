@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ order.order_number }} — Porosia{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">DETajET E POROSISË</span><h1>{{ order.order_number }}</h1></div><div class="form-actions">
+{% if not order.archived and order.status in ['new','confirmed','preparing','ready'] %}<a class="btn btn-secondary" href="{{ url_for('orders.edit', order_id=order.id) }}">Redakto</a>{% endif %}
+<form method="post" action="{{ url_for('orders.duplicate', order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-light">Dyfisho</button></form>
+{% if order.archived %}<form method="post" action="{{ url_for('orders.restore', order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-light">Rikthe</button></form>{% else %}<form method="post" action="{{ url_for('orders.archive', order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-light">Arkivo</button></form>{% endif %}
+<a class="btn btn-primary" href="{{ url_for('orders.print_html', order_id=order.id) }}" target="_blank">Printo</a>
+</div></div>
+<section class="kpi-grid">
+<article class="kpi-card"><span>Totali</span><strong>{{ order.total|money(current_business.currency) }}</strong></article>
+<article class="kpi-card"><span>Statusi</span><strong>{{ order.status|status_sq }}</strong></article>
+<article class="kpi-card"><span>Pagesa</span><strong>{{ order.payment_status|status_sq }}</strong></article>
+<article class="kpi-card"><span>Burimi</span><strong>{{ order.source }}</strong></article>
+</section>
+<section class="surface-card form-card"><div class="row g-3">
+<div class="col-md-4"><strong>Krijuar</strong><p>{{ order.created_at|sqdate(True) }}</p></div>
+<div class="col-md-4"><strong>Klienti</strong><p>{{ order.customer.name }}</p></div>
+<div class="col-md-4"><strong>Telefon</strong><p>{{ order.contact_phone or order.customer.phone }}</p></div>
+<div class="col-md-6"><strong>Adresa e dorëzimit</strong><p>{{ order.delivery_address or order.customer.address }}</p></div>
+<div class="col-md-6"><strong>Email</strong><p>{{ order.contact_email or order.customer.email or '—' }}</p></div>
+<div class="col-md-4"><strong>Metoda e pagesës</strong><p>{{ order.payment_method|status_sq }}</p></div>
+<div class="col-md-4"><strong>Përgjegjësi</strong><p>{{ order.responsible_user.name if order.responsible_user else '—' }}</p></div>
+<div class="col-md-4"><strong>Dërgesa</strong><p>{% if shipment %}{{ shipment.courier.name }} · {{ shipment.tracking_number }} · {{ shipment.status|status_sq }}{% else %}Nuk është krijuar ende{% endif %}</p></div>
+<div class="col-md-6"><strong>Shënime të brendshme</strong><p>{{ order.notes or '—' }}</p></div>
+<div class="col-md-6"><strong>Shënime për klientin</strong><p>{{ order.customer_notes or '—' }}</p></div>
+</div></section>
+<section class="surface-card table-card"><div class="section-heading"><h2>Produktet</h2></div><div class="table-responsive"><table class="table data-table"><thead><tr><th>Produkti</th><th>Varianti</th><th>SKU</th><th>Sasia</th><th>Çmimi historik</th><th>Nëntotal</th></tr></thead><tbody>
+{% for item in order.items %}<tr><td>{{ item.product_name_snapshot or item.product.name }}</td><td>{{ item.variant_attributes_snapshot or '—' }}</td><td>{{ item.sku_snapshot or item.product.sku }}</td><td>{{ item.quantity }}</td><td>{{ item.unit_price_snapshot|money(current_business.currency) }}</td><td>{{ (item.unit_price_snapshot * item.quantity)|money(current_business.currency) }}</td></tr>{% endfor %}
+</tbody></table></div><div class="form-card"><div class="row g-2"><div class="col-md-4"><strong>Nëntotali</strong><p>{{ subtotal|money(current_business.currency) }}</p></div><div class="col-md-4"><strong>Zbritja</strong><p>{{ order.discount|money(current_business.currency) }}</p></div><div class="col-md-4"><strong>Transporti</strong><p>{{ order.shipping_fee|money(current_business.currency) }}</p></div></div></div></section>
+<section class="surface-card table-card"><div class="section-heading"><h2>Kthimet</h2></div>{% if returns %}{% for record in returns %}<p>{{ record.reason }} · {{ record.product_condition|status_sq }} · {{ record.restock_status|status_sq }}</p>{% endfor %}{% else %}<p class="empty-state">Nuk ka kthime për këtë porosi.</p>{% endif %}</section>
+<section class="surface-card table-card"><div class="section-heading"><h2>Historiku i porosisë</h2></div><div class="table-responsive"><table class="table data-table"><thead><tr><th>Data</th><th>Veprimi</th><th>Përpara</th><th>Pas</th><th>Përgjegjësi</th></tr></thead><tbody>
+{% for activity in activities %}<tr><td>{{ activity.created_at|sqdate(True) }}</td><td>{{ activity.event_type }}</td><td>{{ activity.previous_value or '—' }}</td><td>{{ activity.new_value or '—' }}</td><td>{{ activity.user_id or '—' }}</td></tr>{% else %}<tr><td colspan="5">Nuk ka histori të regjistruar.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }} — Klienti{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">PROFILI I KLIENTIT</span><h1>{{ customer.name }}</h1></div><div class="form-actions"><a class="btn btn-secondary" href="{{ url_for('customers.edit', customer_id=customer.id) }}">Përditëso</a>{% if not customer.active %}<form method="post" action="{{ url_for('customers.restore', customer_id=customer.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary">Rikthe klientin</button></form>{% endif %}</div></div>
+<section class="kpi-grid">
+  <article class="kpi-card"><span>Porosi gjithsej</span><strong>{{ orders|length }}</strong></article>
+  <article class="kpi-card"><span>Të dorëzuara</span><strong>{{ completed_count }}</strong></article>
+  <article class="kpi-card"><span>Të anuluara</span><strong>{{ cancelled_count }}</strong></article>
+  <article class="kpi-card"><span>Të kthyera</span><strong>{{ returned_count }}</strong></article>
+  <article class="kpi-card"><span>Vlera e blerjeve të dorëzuara</span><strong>{{ completed_value|money(current_business.currency) }}</strong></article>
+  <article class="kpi-card"><span>Mesatarja e porosisë së dorëzuar</span><strong>{{ average_value|money(current_business.currency) }}</strong></article>
+</section>
+<section class="surface-card form-card">
+  <div class="row g-3">
+    <div class="col-md-4"><strong>Telefoni kryesor</strong><p>{{ customer.phone }}</p></div>
+    <div class="col-md-4"><strong>Telefon alternativ</strong><p>{{ customer.alternate_phone or '—' }}</p></div>
+    <div class="col-md-4"><strong>Email</strong><p>{{ customer.email or '—' }}</p></div>
+    <div class="col-md-4"><strong>Qyteti</strong><p>{{ customer.city }}</p></div>
+    <div class="col-md-8"><strong>Adresa kryesore</strong><p>{{ customer.address }}</p></div>
+    <div class="col-md-6"><strong>Regjistruar</strong><p>{{ customer.created_at|sqdate }}</p></div>
+    <div class="col-md-6"><strong>Blerja e fundit e dorëzuar</strong><p>{{ last_purchase|sqdate if last_purchase else '—' }}</p></div>
+    <div class="col-12"><strong>Shënime</strong><p>{{ customer.notes or '—' }}</p></div>
+  </div>
+</section>
+<section class="surface-card table-card">
+  <div class="section-heading"><h2>Historiku i porosive</h2></div>
+  <div class="table-responsive"><table class="table data-table"><thead><tr><th>Porosia</th><th>Data</th><th>Statusi</th><th>Pagesa</th><th>Total</th></tr></thead><tbody>
+  {% for order in orders %}
+  <tr><td><a href="{{ url_for('orders.index') }}"><strong>{{ order.order_number }}</strong></a></td><td>{{ order.created_at|sqdate }}</td><td>{{ order.status|status_sq }}</td><td>{{ order.payment_status|status_sq }}</td><td>{{ order.total|money(current_business.currency) }}</td></tr>
+  {% else %}<tr><td colspan="5"><div class="empty-state">Nuk ka porosi për këtë klient.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

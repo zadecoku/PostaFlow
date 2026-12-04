@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ settlement.settlement_number }} — Rakordimi{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">HISTORIA E RAKORDIMIT</span><h1>{{ settlement.settlement_number }}</h1></div><a class="btn btn-secondary" href="{{ url_for('reconciliation.index') }}">Kthehu</a></div>
+<div class="kpi-grid"><article class="kpi-card"><div><span>Çfarë pritej</span><strong>{{ settlement.expected_amount|money(current_business.currency) }}</strong></div></article><article class="kpi-card"><div><span>E arkëtuar</span><strong>{{ settlement.collected_amount|money(current_business.currency) }}</strong></div></article><article class="kpi-card"><div><span>E transferuar</span><strong>{{ settlement.transferred_amount|money(current_business.currency) }}</strong></div></article><article class="kpi-card"><div><span>Diferenca</span><strong>{{ settlement.discrepancy_amount|money(current_business.currency) }}</strong></div></article></div>
+<section class="surface-card table-card mt-3"><div class="table-responsive"><table class="table data-table"><thead><tr><th>Porosia</th><th>Pritej</th><th>E arkëtuar</th><th>E transferuar</th></tr></thead><tbody>{% for item in settlement.items %}<tr><td><strong>{{ item.order.order_number }}</strong></td><td>{{ item.expected_amount|money(current_business.currency) }}</td><td>{{ item.collected_amount|money(current_business.currency) }}</td><td>{{ item.transferred_amount|money(current_business.currency) }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

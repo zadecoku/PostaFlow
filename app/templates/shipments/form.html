@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Dërgesë e re — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">LOGJISTIKA</span><h1>Dërgesë e re</h1></div></div>
+<form class="surface-card form-card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="row g-3">
+<div class="col-md-6"><label class="form-label" for="shipmentOrder">Porosia</label><select id="shipmentOrder" class="form-control" name="order_id" required>{% for order in orders %}<option value="{{ order.id }}">{{ order.order_number }} — {{ order.customer.name }} — {{ order.total|money(current_business.currency) }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label" for="shipmentCourier">Korrieri</label><select id="shipmentCourier" class="form-control" name="courier_id" required>{% for courier in couriers %}<option value="{{ courier.id }}" {% if courier.id == default_courier_id %}selected{% endif %}>{{ courier.name }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label" for="trackingNumber">Numri i gjurmimit</label><input id="trackingNumber" class="form-control" name="tracking_number" maxlength="120" required></div>
+<div class="col-md-6"><label class="form-label" for="shipmentNotes">Shënime</label><input id="shipmentNotes" class="form-control" name="notes"></div>
+</div><div class="form-actions"><a class="btn btn-light" href="{{ url_for('shipments.index') }}">Anulo</a><button class="btn btn-primary" {% if not orders or not couriers %}disabled{% endif %}>Krijo dërgesën</button></div></form>
+{% if not couriers %}<div class="alert alert-warning mt-3">Së pari shtoni të paktën një korrier aktiv.</div>{% endif %}
+{% endblock %}

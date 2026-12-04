@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Përditëso korrierin' if courier else 'Korrier i ri' }} — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KORRIERËT</span><h1>{{ 'Përditëso korrierin' if courier else 'Korrier i ri' }}</h1></div></div>
+<form class="surface-card form-card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="row g-3">
+<div class="col-md-6"><label class="form-label" for="courierName">Emri i kompanisë</label><input id="courierName" class="form-control" name="name" value="{{ courier.name if courier else '' }}" required></div>
+<div class="col-md-6"><label class="form-label" for="courierContact">Personi kontaktues</label><input id="courierContact" class="form-control" name="contact_name" value="{{ courier.contact_name if courier else '' }}"></div>
+<div class="col-md-4"><label class="form-label" for="courierPhone">Telefoni</label><input id="courierPhone" class="form-control" name="phone" value="{{ courier.phone if courier else '' }}"></div>
+<div class="col-md-4"><label class="form-label" for="courierEmail">Email</label><input id="courierEmail" class="form-control" type="email" name="email" value="{{ courier.email if courier else '' }}"></div>
+<div class="col-md-4"><label class="form-label" for="courierCommission">Komisioni (%)</label><input id="courierCommission" class="form-control" type="number" min="0" max="100" step="0.01" name="commission_percent" value="{{ courier.commission_percent if courier else '0' }}"></div>
+<div class="col-md-4"><label class="form-label" for="courierDelivery">Tarifa e dorëzimit</label><input id="courierDelivery" class="form-control" type="number" min="0" step="0.01" name="delivery_fee" value="{{ courier.default_delivery_fee if courier else '0' }}"></div>
+<div class="col-md-4"><label class="form-label" for="courierReturn">Tarifa e kthimit</label><input id="courierReturn" class="form-control" type="number" min="0" step="0.01" name="return_fee" value="{{ courier.default_return_fee if courier else '0' }}"></div>
+<div class="col-md-4"><label class="form-label" for="courierAddress">Adresa</label><input id="courierAddress" class="form-control" name="address" value="{{ courier.address if courier else '' }}"></div>
+</div><div class="form-actions"><a class="btn btn-light" href="{{ url_for('couriers.index') }}">Anulo</a><button class="btn btn-primary">Ruaj korrierin</button></div></form>
+{% if courier %}
+<section class="surface-card form-card mt-3"><h2>Tarifa sipas qytetit</h2><form method="post" action="{{ url_for('couriers.tariff', courier_id=courier.id) }}" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="col-md-4"><label class="form-label" for="tariffCity">Qyteti</label><input id="tariffCity" class="form-control" name="city" required></div><div class="col-md-3"><label class="form-label" for="tariffDelivery">Dorëzim</label><input id="tariffDelivery" class="form-control" type="number" min="0" step="0.01" name="delivery_fee" value="0"></div><div class="col-md-3"><label class="form-label" for="tariffReturn">Kthim</label><input id="tariffReturn" class="form-control" type="number" min="0" step="0.01" name="return_fee" value="0"></div><div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Shto tarifë</button></div></form>
+<div class="table-responsive mt-3"><table class="table data-table"><thead><tr><th>Qyteti</th><th>Dorëzim</th><th>Kthim</th><th>Statusi</th></tr></thead><tbody>{% for tariff in tariffs %}<tr><td>{{ tariff.city }}</td><td>{{ tariff.delivery_fee|money(current_business.currency) }}</td><td>{{ tariff.return_fee|money(current_business.currency) }}</td><td>{{ 'Aktiv' if tariff.active else 'Joaktiv' }}</td></tr>{% else %}<tr><td colspan="4" class="muted-cell">Nuk ka tarifa të veçanta.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% endblock %}

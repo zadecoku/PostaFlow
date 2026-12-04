@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Import produktesh — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KATALOGU</span><h1>Import produktesh</h1></div><a class="btn btn-light" href="{{ url_for('products.import_template_csv') }}">Shkarko modelin CSV</a></div>
+<form class="surface-card form-card" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label" for="productImportFile">Skedari CSV ose XLSX</label>
+  <input id="productImportFile" class="form-control" type="file" name="file" accept=".csv,.xlsx" required>
+  <p class="muted mt-2">Maksimumi 2 MB dhe 5000 rreshta. Rreshtat ekzistues nuk ndryshohen.</p>
+  <div class="form-actions"><a class="btn btn-light" href="{{ url_for('products.index') }}">Anulo</a><button class="btn btn-primary">Shfaq parapamjen</button></div>
+</form>
+{% if preview is not none %}
+<section class="surface-card table-card">
+  <div class="section-heading"><h2>Parapamja e importit</h2></div>
+  <div class="table-responsive"><table class="table data-table"><thead><tr><th>Rreshti</th><th>Produkti</th><th>SKU</th><th>Stoku</th><th>Kthimi</th></tr></thead><tbody>
+  {% for row in preview %}<tr><td>{{ row.row }}</td><td>{{ row.name }}</td><td>{{ row.sku }}</td><td>{{ row.stock_quantity }}</td><td>{% if row.valid %}<span class="stock-available">E vlefshme</span>{% else %}<span class="status-badge status-returned">{{ row.error }}</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="confirm" value="1"><div class="form-actions"><button class="btn btn-primary">Konfirmo importimin</button></div></form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administrimi i platformës · PostaFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
+    <header>
+      <p>PostaFlow · Administrim platforme</p>
+      <h1>Përshëndetje, {{ platform_admin.name }}</h1>
+      <p>Statistika aktuale të llogarive të platformës.</p>
+    </header>
+    <nav class="card" aria-label="Menaxhimi i platformës" style="display:flex;flex-wrap:wrap;gap:1rem">
+      <a href="{{ url_for('platform_admin.businesses') }}">Bizneset</a>
+      <a href="{{ url_for('platform_admin.plans') }}">Planet e abonimit</a>
+      <a href="{{ url_for('platform_admin.audit_log') }}">Regjistri i veprimeve</a>
+    </nav>
+    <section class="kpi-grid" aria-label="Statistikat e platformës">
+      <article class="card"><h2>Biznese gjithsej</h2><p>{{ business_count }}</p></article>
+      <article class="card"><h2>Biznese aktive</h2><p>{{ active_business_count }}</p></article>
+      <article class="card"><h2>Llogari përdoruesish</h2><p>{{ user_count }}</p></article>
+      <article class="card"><h2>Abonime aktive</h2><p>{{ active_subscription_count }}</p></article>
+      <article class="card"><h2>MRR i parashikuar</h2><p>{{ monthly_recurring_revenue|money("ALL") }}</p></article>
+    </section>
+    <p class="muted">MRR përfshin vlerën mujore të planeve aktive me periudhë të vlefshme; nuk është matje e arkëtimeve reale.</p>
+    <section class="card">
+      <h2>Kërkesa për pagesa manuale</h2>
+      {% if pending_payments %}
+      <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>Biznesi</th><th>Plani</th><th>Shuma</th><th>Referenca</th><th>Veprime</th></tr></thead>
+        <tbody>{% for payment in pending_payments %}<tr>
+          <td>{{ payment.business.name }}</td><td>{{ payment.plan.name }}</td>
+          <td>{{ payment.amount|money(payment.currency) }}</td><td>{{ payment.reference }}</td>
+          <td>
+            <form method="post" action="{{ url_for('platform_admin.confirm_subscription_payment', payment_id=payment.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Konfirmo</button>
+            </form>
+            <form method="post" action="{{ url_for('platform_admin.reject_subscription_payment', payment_id=payment.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Refuzo</button>
+            </form>
+          </td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="empty-state">Nuk ka kërkesa për pagesa në pritje.</p>{% endif %}
+    </section>
+    <a href="{{ url_for('auth.logout') }}">Dil</a>
+  </main>
+</body>
+</html>

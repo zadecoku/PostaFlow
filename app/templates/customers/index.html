@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Klientët — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">MARRËDHËNIET ME KLIENTËT</span><h1>Klientët</h1></div>
+  <div class="form-actions">
+    <a class="btn btn-light" href="{{ url_for('customers.export_csv') }}"><i data-lucide="download"></i> CSV</a>
+    <a class="btn btn-light" href="{{ url_for('customers.export_xlsx') }}"><i data-lucide="file-spreadsheet"></i> Excel</a>
+    <a class="btn btn-primary" href="{{ url_for('customers.new') }}"><i data-lucide="plus"></i> Klient i ri</a>
+  </div>
+</div>
+<form class="filter-bar" role="search">
+  <label class="visually-hidden" for="customerSearch">Kërko klientë</label>
+  <input id="customerSearch" class="form-control" name="q" value="{{ search }}" placeholder="Emër, telefon ose email">
+  <select class="form-control" name="city" aria-label="Filtro sipas qytetit">
+    <option value="">Të gjitha qytetet</option>
+    {% for city_name in cities %}<option value="{{ city_name }}" {% if city == city_name %}selected{% endif %}>{{ city_name }}</option>{% endfor %}
+  </select>
+  <select class="form-control" name="status" aria-label="Statusi i klientit">
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Aktivë</option>
+    <option value="archived" {% if status == 'archived' %}selected{% endif %}>Arkivuar</option>
+    <option value="all" {% if status == 'all' %}selected{% endif %}>Të gjithë</option>
+  </select>
+  <select class="form-control" name="sort" aria-label="Renditja">
+    <option value="name" {% if sort == 'name' %}selected{% endif %}>Sipas emrit</option>
+    <option value="recent" {% if sort == 'recent' %}selected{% endif %}>Sipas data së regjistrimit</option>
+    <option value="city" {% if sort == 'city' %}selected{% endif %}>Sipas qytetit</option>
+  </select>
+  <button class="btn btn-secondary"><i data-lucide="search"></i> Filtroni</button>
+</form>
+<section class="surface-card table-card">
+<div class="table-responsive"><table class="table data-table"><thead><tr><th>Emri</th><th>Telefon</th><th>Email</th><th>Qyteti</th><th>Statusi</th><th></th></tr></thead><tbody>
+{% for customer in customers %}
+<tr>
+  <td><a href="{{ url_for('customers.detail', customer_id=customer.id) }}"><strong>{{ customer.name }}</strong></a></td>
+  <td>{{ customer.phone }}</td><td>{{ customer.email or '—' }}</td><td>{{ customer.city }}</td>
+  <td>{% if customer.active %}<span class="stock-available">Aktiv</span>{% else %}<span class="status-badge status-returned">Arkivuar</span>{% endif %}</td>
+  <td>
+    {% if customer.active %}
+    <form method="post" action="{{ url_for('customers.archive', customer_id=customer.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-secondary">Arkivo</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('customers.restore', customer_id=customer.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-secondary">Rikthe</button>
+    </form>
+    {% endif %}
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="6"><div class="empty-state"><strong>Nuk u gjetën klientë</strong><p>Ndryshoni filtrin ose shtoni një klient të ri.</p></div></td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if pagination.pages > 1 %}
+<nav class="pagination" aria-label="Faqet e klientëve">
+  {% for page_number in range(1, pagination.pages + 1) %}
+  <a class="btn btn-sm {{ 'btn-primary' if page_number == pagination.page else 'btn-light' }}" href="{{ url_for('customers.index', page=page_number, q=search, city=city, status=status, sort=sort) }}">{{ page_number }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+</section>
+{% endblock %}

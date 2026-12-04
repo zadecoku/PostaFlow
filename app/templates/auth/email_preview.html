@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Paraparje email-i — PostaFlow{% endblock %}
+{% block public_content %}
+<main class="auth-page">
+  <section class="auth-card" style="max-width:760px">
+    <h1>Paraparje email-i (vetëm zhvillim)</h1>
+    {% if previews %}
+      {% for preview in previews|reverse %}
+      <article class="card mb-3"><h2>{{ preview.subject }}</h2><p><strong>Te:</strong> {{ preview.to }}</p><pre style="white-space:pre-wrap">{{ preview.text }}</pre></article>
+      {% endfor %}
+    {% else %}
+      <p>Nuk ka email-e të paraparë në këtë sesion.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

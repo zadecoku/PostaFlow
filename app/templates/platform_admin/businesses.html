@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bizneset · Administrimi PostaFlow</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="container" style="padding-top:2rem;padding-bottom:3rem">
+    <a href="{{ url_for('platform_admin.dashboard') }}">← Paneli i platformës</a>
+    <header class="page-heading"><div><p class="eyebrow">ADMINISTRIMI I PLATFORMËS</p><h1>Bizneset</h1></div></header>
+    <section class="card table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Biznesi</th><th>Statusi</th><th>Abonimi</th><th>Prova</th><th>Veprime</th></tr></thead>
+        <tbody>
+          {% for business in businesses.items %}
+          {% set subscription = business.subscription %}
+          <tr>
+            <td>{{ business.name }}<small>#{{ business.id }} · {{ business.created_at|sqdate }}</small></td>
+            <td>{{ "Aktiv" if business.active else "Pezulluar" }}</td>
+            <td>{% if subscription %}{{ subscription.plan.name }} · {{ subscription_statuses[business.id]|status_sq }}{% else %}Pa abonim{% endif %}</td>
+            <td>{% if subscription and subscription.plan.key == "trial" and subscription.trial_ends_at %}{{ subscription.trial_ends_at|sqdate }}{% else %}—{% endif %}</td>
+            <td>
+              <form method="post" action="{{ url_for('platform_admin.set_business_status', business_id=business.id) }}" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="{{ 'suspended' if business.active else 'active' }}">
+                <button type="submit">{{ "Pezullo" if business.active else "Riaktivizo" }}</button>
+              </form>
+              {% if subscription and subscription.plan.key == "trial" and subscription.status in ("trialing", "expired") %}
+              <form method="post" action="{{ url_for('platform_admin.extend_trial', business_id=business.id) }}" style="display:inline-flex;gap:.35rem;align-items:center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="sr-only" for="trial-days-{{ business.id }}">Ditë shtesë</label>
+                <input id="trial-days-{{ business.id }}" type="number" name="days" min="1" max="90" value="14" required style="width:5rem">
+                <button type="submit">Zgjat provën</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-state">Nuk ka biznese të regjistruara.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% if businesses.pages > 1 %}
+    <nav aria-label="Faqet e bizneseve" class="pagination">
+      {% if businesses.has_prev %}<a href="{{ url_for('platform_admin.businesses', page=businesses.prev_num) }}">Më parë</a>{% endif %}
+      <span>Faqja {{ businesses.page }} nga {{ businesses.pages }}</span>
+      {% if businesses.has_next %}<a href="{{ url_for('platform_admin.businesses', page=businesses.next_num) }}">Më tej</a>{% endif %}
+    </nav>
+    {% endif %}
+  </main>
+</body>
+</html>

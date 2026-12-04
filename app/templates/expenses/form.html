@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Përditëso shpenzimin' if expense else 'Shpenzim i ri' }} — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">SHPENZIMET</span><h1>{{ 'Përditëso shpenzimin' if expense else 'Shpenzim i ri' }}</h1></div></div>
+<form class="surface-card form-card" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="row g-3">
+<div class="col-md-8"><label class="form-label" for="expenseDescription">Përshkrimi</label><input id="expenseDescription" class="form-control" name="description" value="{{ expense.description if expense else '' }}" maxlength="255" required></div>
+<div class="col-md-4"><label class="form-label" for="expenseAmount">Shuma ({{ current_business.currency }})</label><input id="expenseAmount" class="form-control" type="number" min="0" step="0.01" name="amount" value="{{ expense.amount if expense else '' }}" required></div>
+<div class="col-md-4"><label class="form-label" for="expenseCategory">Kategoria</label><select id="expenseCategory" class="form-control" name="category" required>{% for item in categories %}<option value="{{ item }}" {{ 'selected' if expense and expense.category == item }}>{{ item }}</option>{% endfor %}</select></div>
+<div class="col-md-4"><label class="form-label" for="expenseDate">Data</label><input id="expenseDate" class="form-control" type="date" name="expense_date" value="{{ expense.expense_date.isoformat() if expense else '' }}" required></div>
+<div class="col-md-4"><label class="form-label" for="expensePayment">Mënyra e pagesës</label><select id="expensePayment" class="form-control" name="payment_method" required>{% for item in payment_methods %}<option value="{{ item }}" {{ 'selected' if expense and expense.payment_method == item }}>{{ item }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label" for="expenseSupplier">Furnitori</label><input id="expenseSupplier" class="form-control" name="supplier" value="{{ expense.supplier if expense else '' }}"></div>
+<div class="col-md-6"><label class="form-label" for="expenseReference">Referenca</label><input id="expenseReference" class="form-control" name="reference" value="{{ expense.reference if expense else '' }}"></div>
+<div class="col-12"><label class="form-label" for="expenseNotes">Shënime të brendshme</label><textarea id="expenseNotes" class="form-control" name="notes" rows="3">{{ expense.notes if expense else '' }}</textarea></div>
+<div class="col-12"><label class="form-label" for="expenseDocument">Dokumenti mbështetës (PDF/JPG/PNG, maksimum 5 MB)</label><input id="expenseDocument" class="form-control" type="file" name="document" accept=".pdf,.png,.jpg,.jpeg"></div>
+</div><div class="form-actions"><a class="btn btn-light" href="{{ url_for('expenses.index') }}">Anulo</a><button class="btn btn-primary">Ruaj shpenzimin</button></div></form>
+{% endblock %}

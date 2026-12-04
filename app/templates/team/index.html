@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Punonjësit · PostaFlow{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">ADMINISTRIMI</p><h1>Ekipi</h1><p>Menaxhoni anëtarët, rolet dhe lejet e hapësirës aktuale.</p></div>
+</section>
+
+{% if issued_invitation_url %}
+<section class="card" role="status">
+  <h2>Lidhja e ftesës</h2>
+  <p>Ruajeni dhe dërgojeni këtë lidhje vetëm te adresa e ftuar. Lidhja shfaqet vetëm një herë.</p>
+  <code>{{ issued_invitation_url }}</code>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Fto punonjës</h2>
+  <p>Ftesat skadojnë pas 7 ditësh. Dërgimi i email-it nuk aktivizohet; lidhjen e sigurt mund ta kopjoni dhe ta ndani vetë.</p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Email-i
+      <input type="email" name="email" maxlength="255" autocomplete="email" required>
+    </label>
+    <label>Roli fillestar
+      <select name="role" required>
+        {% for role in roles %}<option value="{{ role.name }}">{{ role.name|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button class="button button-primary" type="submit">Krijo ftesë</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Anëtarët e ekipit</h2>
+  {% if members %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Emri</th><th>Email</th><th>Roli</th><th>Statusi</th><th>Lejet dhe veprimet</th></tr></thead>
+    <tbody>{% for member in members %}<tr>
+      <td>{{ member.user.name }}</td><td>{{ member.user.email }}</td>
+      <td>
+        {% if member.role.name != "owner" and member.user_id != current_user.id %}
+        <form method="post" action="{{ url_for('team.update_role', membership_id=member.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="role" aria-label="Roli për {{ member.user.name }}">
+            {% for role in roles %}<option value="{{ role.name }}" {% if role.id == member.role_id %}selected{% endif %}>{{ role.name|capitalize }}</option>{% endfor %}
+          </select>
+          <button type="submit">Ruaj</button>
+        </form>
+        {% else %}{{ member.role.name|capitalize }}{% endif %}
+      </td>
+      <td>{{ "Aktiv" if member.active else "Joaktiv" }}</td>
+      <td>
+        {% if member.active and member.role.name != "owner" and member.user_id != current_user.id %}
+        <details><summary>Rregullo lejet</summary>
+          {% for permission in permissions %}
+          {% set override = permission_overrides.get((member.id, permission.key)) %}
+          <form method="post" action="{{ url_for('team.update_permission', membership_id=member.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="permission" value="{{ permission.key }}">
+            <label>{{ permission.key }}</label>
+            <select name="decision" aria-label="Leja {{ permission.key }} për {{ member.user.name }}">
+              <option value="inherit" {% if override is none %}selected{% endif %}>Sipas rolit</option>
+              <option value="grant" {% if override is sameas true %}selected{% endif %}>Lejo</option>
+              <option value="deny" {% if override is sameas false %}selected{% endif %}>Moho</option>
+            </select>
+            <button type="submit">Ruaj</button>
+          </form>
+          {% endfor %}
+        </details>
+        <form method="post" action="{{ url_for('team.deactivate_member', membership_id=member.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Çaktivizo</button>
+        </form>
+        {% else %}—{% endif %}
+      </td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty-state">Nuk ka anëtarë të regjistruar.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Ftesat e hapura</h2>
+  {% if invitations %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Email</th><th>Roli</th><th>Skadon</th><th>Veprimi</th></tr></thead>
+    <tbody>{% for invitation in invitations %}<tr>
+      <td>{{ invitation.email }}</td><td>{{ invitation.role.name|capitalize }}</td>
+      <td>{{ invitation.expires_at|sqdate }}</td>
+      <td><form method="post" action="{{ url_for('team.revoke_invitation', invitation_id=invitation.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Anulo</button>
+      </form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty-state">Nuk ka ftesa të hapura.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Aktiviteti i ekipit</h2>
+  {% if audit_logs %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Data</th><th>Veprimi</th><th>Detajet</th></tr></thead>
+    <tbody>{% for event in audit_logs %}<tr>
+      <td>{{ event.created_at|sqdate }}</td><td>{{ event.action }}</td><td>{{ event.details or "—" }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty-state">Nuk ka veprime të regjistruara.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Cilësimet e biznesit · PostaFlow{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">ADMINISTRIMI</p><h1>Cilësimet e biznesit</h1><p>Profili, kontakti dhe preferencat e hapësirës aktuale.</p></div>
+</section>
+<section class="card">
+  <form method="post" enctype="multipart/form-data" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Emri i biznesit
+      <input name="name" maxlength="160" value="{{ business.name }}" required>
+    </label>
+    <label>Kategoria
+      <input name="category" maxlength="80" value="{{ business.category }}">
+    </label>
+    <label>Telefoni
+      <input name="phone" maxlength="32" value="{{ business.phone or '' }}" autocomplete="tel">
+    </label>
+    <label>Email-i i kontaktit
+      <input type="email" name="email" maxlength="255" value="{{ settings.contact_email or '' }}" autocomplete="email">
+    </label>
+    <label class="form-wide">Adresa
+      <input name="address" maxlength="255" value="{{ settings.address or '' }}" autocomplete="street-address">
+    </label>
+    <label>Monedha e biznesit
+      <select name="currency" required>
+        {% for currency in ("ALL", "EUR", "USD") %}
+        <option value="{{ currency }}" {% if business.currency == currency %}selected{% endif %}>{{ currency }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Zona kohore
+      <select name="timezone" required>
+        {% for timezone_name in ("Europe/Tirane", "UTC", "Europe/Berlin", "Europe/Rome", "Europe/London", "America/New_York") %}
+        <option value="{{ timezone_name }}" {% if settings.timezone == timezone_name %}selected{% endif %}>{{ timezone_name }}</option>
+        {% endfor %}
+        {% if settings.timezone not in ("Europe/Tirane", "UTC", "Europe/Berlin", "Europe/Rome", "Europe/London", "America/New_York") %}
+        <option value="{{ settings.timezone }}" selected>{{ settings.timezone }}</option>
+        {% endif %}
+      </select>
+    </label>
+    <label>Korrieri i parazgjedhur
+      <select name="default_courier_id">
+        <option value="">Pa korrier të parazgjedhur</option>
+        {% for courier in couriers %}
+        <option value="{{ courier.id }}" {% if settings.default_courier_id == courier.id %}selected{% endif %}>{{ courier.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="form-wide">Logo (PNG, JPG ose WEBP; maksimumi 2 MB)
+      <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp">
+    </label>
+    {% if settings.logo_path %}
+    <div class="form-wide">
+      <img src="{{ url_for('settings.logo') }}" alt="Logo e {{ business.name }}" style="max-width: 180px; max-height: 100px; object-fit: contain">
+    </div>
+    {% endif %}
+    <div class="form-actions"><button class="button button-primary" type="submit">Ruaj cilësimet</button></div>
+  </form>
+</section>
+{% endblock %}

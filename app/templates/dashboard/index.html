@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Paneli — PostaFlow{% endblock %}
+{% block content %}
+<section class="welcome-panel">
+  <div><span class="eyebrow">PËRSHËNDETJE, {{ current_user.name.split(' ')[0]|upper }}</span><h1>{{ business.name }}</h1><p>Ja çfarë po ndodh me biznesin tënd sot.</p></div>
+  <div class="welcome-date"><i data-lucide="calendar-days"></i>{{ today_label }}</div>
+</section>
+<div class="dashboard-toolbar">
+  <div><span class="section-title">Përmbledhje</span><span class="range-caption">Të dhëna për këtë muaj · {{ month_orders }} porosi</span></div>
+  <div class="quick-actions">
+    <a class="btn btn-primary" href="{{ url_for('orders.new') }}"><i data-lucide="plus"></i> Porosi e re</a>
+    <a class="btn btn-secondary" href="{{ url_for('products.new') }}"><i data-lucide="package-plus"></i> Produkt i ri</a>
+    <a class="btn btn-secondary" href="{{ url_for('customers.new') }}"><i data-lucide="user-round-plus"></i> Klient i ri</a>
+    <a class="btn btn-secondary" href="{{ url_for('products.index') }}"><i data-lucide="boxes"></i> Shiko stokun</a>
+  </div>
+</div>
+<div class="kpi-grid">
+  {% for label, value, icon, value_type, comparison in kpis %}
+  <article class="kpi-card"><div><span>{{ label }}</span><strong>{{ value|money(business.currency) if value_type == 'money' else value }}</strong>{% if comparison %}<small class="kpi-comparison comparison-{{ comparison.direction }}"><i data-lucide="{{ 'minus' if comparison.direction == 'same' else 'trending-up' if comparison.direction == 'up' else 'trending-down' }}"></i>{{ comparison.label }}</small>{% endif %}</div><span class="kpi-icon"><i data-lucide="{{ icon }}"></i></span></article>
+  {% endfor %}
+</div>
+<div class="analytics-grid">
+  <section class="surface-card chart-card">
+    <div class="section-heading"><div><h2>Të ardhurat e konfirmuara</h2><p>Porosi të dorëzuara · {{ chart_range_label }}</p></div><form class="chart-range-filter" method="get" aria-label="Periudha e grafikut"><label class="visually-hidden" for="chartRange">Periudha</label><select id="chartRange" name="range" class="form-control form-control-sm" onchange="this.form.submit()"><option value="7" {{ 'selected' if selected_range == '7' }}>7 ditë</option><option value="14" {{ 'selected' if selected_range == '14' }}>14 ditë</option><option value="30" {{ 'selected' if selected_range == '30' }}>30 ditë</option><option value="month" {{ 'selected' if selected_range == 'month' }}>Ky muaj</option></select></form></div>
+    {% if chart_data.revenue|sum > 0 %}<div class="chart-wrap"><canvas id="revenueChart" aria-label="Grafiku i të ardhurave të konfirmuara për 14 ditët e fundit"></canvas></div>
+    {% else %}<div class="chart-empty"><span class="empty-icon"><i data-lucide="chart-no-axes-column-increasing"></i></span><strong>Grafiku do të shfaqet me porositë e dorëzuara</strong><p>Të dhënat reale të biznesit do të paraqiten këtu.</p></div>{% endif %}
+  </section>
+  <section class="surface-card chart-card status-card">
+    <div class="section-heading"><div><h2>Statusi i porosive</h2><p>Shpërndarja e të gjitha porosive</p></div></div>
+    {% if chart_data.statusValues|sum > 0 %}<div class="status-chart-wrap"><canvas id="statusChart" aria-label="Shpërndarja e porosive sipas statusit"></canvas></div>
+    <div class="status-legend">{% for label in chart_data.statusLabels %}<span><i style="--legend-color:{{ ['#4F46E5','#818CF8','#F59E0B','#0EA5E9','#0891B2','#16A34A','#DC2626','#94A3B8'][loop.index0] }}"></i>{{ label }} <b>{{ chart_data.statusValues[loop.index0] }}</b></span>{% endfor %}</div>
+    {% else %}<div class="chart-empty"><span class="empty-icon"><i data-lucide="chart-pie"></i></span><strong>Ende nuk ka porosi</strong><p>Krijo porosinë e parë për të parë shpërndarjen.</p></div>{% endif %}
+  </section>
+</div>
+<section class="surface-card orders-card">
+  <div class="section-heading"><div><h2>Performanca e korrierëve</h2><p>Rate reale dorëzimi nga dërgesat e regjistruara</p></div></div>
+  <div class="table-responsive"><table class="table data-table"><thead><tr><th>Korrieri</th><th>Të dorëzuara</th><th>Të gjitha dërgesat</th><th>Shkalla e suksesit</th></tr></thead><tbody>
+  {% for courier in courier_performance %}<tr><td><strong>{{ courier.name }}</strong></td><td>{{ courier.delivered }}</td><td>{{ courier.total }}</td><td><span class="status-badge status-delivered">{{ courier.rate }}%</span></td></tr>
+  {% else %}<tr><td colspan="4" class="muted-cell">Nuk ka korrierë aktivë ose dërgesa për performancë.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="surface-card orders-card">
+  <div class="section-heading"><div><h2>Porositë e fundit</h2><p>Aktiviteti më i fundit në punëtorinë tënde</p></div><a href="{{ url_for('orders.index') }}" class="text-link">Shiko të gjitha <i data-lucide="arrow-right"></i></a></div>
+  <div class="table-responsive">
+  <table class="table data-table">
+    <thead><tr><th>Porosia</th><th>Klienti</th><th>Data</th><th>Totali</th><th>Pagesa</th><th>Dërgesa</th><th></th></tr></thead>
+    <tbody>
+    {% for order in recent %}<tr><td><strong class="order-number">{{ order.order_number }}</strong></td><td><div class="customer-cell"><span class="customer-avatar">{{ order.customer.name[0]|upper }}</span>{{ order.customer.name }}</div></td><td class="muted-cell">{{ order.created_at|sqdate }}</td><td><strong>{{ order.total|money(business.currency) }}</strong></td><td><span class="status-badge payment-{{ order.payment_status }}">{{ order.payment_status|status_sq }}</span></td><td><span class="status-badge status-{{ order.status }}">{{ order.status|status_sq }}</span></td><td><a class="row-action" href="{{ url_for('orders.index') }}" aria-label="Shiko porositë"><i data-lucide="arrow-up-right"></i></a></td></tr>
+    {% else %}<tr><td colspan="7"><div class="empty-state"><span class="empty-icon"><i data-lucide="shopping-bag"></i></span><strong>Porositë e para janë vetëm një hap larg</strong><p>Krijo porosinë e parë dhe ndiq çdo dërgesë nga ky panel.</p><a class="btn btn-primary" href="{{ url_for('orders.new') }}">Krijo porosi</a></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  const dashboardData = {{ chart_data|tojson }};
+  const revenueCanvas = document.getElementById('revenueChart');
+  if (revenueCanvas && window.Chart) {
+    new Chart(revenueCanvas, {
+      type: 'line',
+      data: { labels: dashboardData.labels, datasets: [{ data: dashboardData.revenue, borderColor: '#4F46E5', backgroundColor: 'rgba(79,70,229,.10)', fill: true, tension: .38, borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#fff', pointBorderWidth: 2 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => new Intl.NumberFormat('sq-AL', { style: 'currency', currency: '{{ business.currency }}', maximumFractionDigits: 0 }).format(item.raw) } } }, scales: { x: { grid: { display: false }, ticks: { color: '#94A3B8', maxTicksLimit: 7 } }, y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { color: '#94A3B8', callback: value => new Intl.NumberFormat('sq-AL', { notation: 'compact' }).format(value) } } } }
+    });
+  }
+  const statusCanvas = document.getElementById('statusChart');
+  if (statusCanvas && window.Chart) {
+    new Chart(statusCanvas, {
+      type: 'doughnut',
+      data: { labels: dashboardData.statusLabels, datasets: [{ data: dashboardData.statusValues, backgroundColor: ['#4F46E5','#818CF8','#F59E0B','#0EA5E9','#0891B2','#16A34A','#DC2626','#CBD5E1'], borderWidth: 0, hoverOffset: 4 }] },
+      options: { maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
+    });
+  }
+</script>
+{% endblock %}

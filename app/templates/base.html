@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <title>{% block title %}PostaFlow{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated and request.endpoint != 'public.home' %}
+<div class="app-shell">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Navigimi kryesor">
+    <a class="brand" href="{{ url_for('dashboard.index') }}"><span class="brand-mark">PF</span><span class="brand-name">PostaFlow</span></a>
+    <div class="workspace-switcher">
+      <span class="workspace-avatar">{{ current_business.name[0]|upper if current_business else 'P' }}</span>
+      <span class="workspace-copy"><strong>{{ current_business.name if current_business else 'Punëtoria ime' }}</strong><small>Hapësira e biznesit</small></span>
+      {% if current_user.memberships|length > 1 %}
+      <details class="workspace-menu">
+        <summary aria-label="Ndrysho hapësirën"><i data-lucide="chevrons-up-down"></i></summary>
+        <div class="workspace-menu-options">
+          {% for membership in current_user.memberships if membership.active and membership.business.active %}
+          <form method="post" action="{{ url_for('auth.select_business', business_id=membership.business_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" {% if current_business and membership.business_id == current_business.id %}aria-current="true"{% endif %}>{{ membership.business.name }}</button>
+          </form>
+          {% endfor %}
+        </div>
+      </details>
+      {% else %}
+      <i data-lucide="building-2"></i>
+      {% endif %}
+    </div>
+    <nav class="side-nav" aria-label="Seksionet e aplikacionit">
+      <details class="nav-group" id="nav-overview" {{ 'open' if request.endpoint == 'dashboard.index' else '' }}>
+        <summary class="nav-section-label">PËRMBLEDHJE <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint == 'dashboard.index' else '' }}" href="{{ url_for('dashboard.index') }}"><i data-lucide="layout-dashboard"></i> Paneli</a>
+        </div>
+      </details>
+      <details class="nav-group" id="nav-sales" {{ 'open' if request.endpoint and (request.endpoint.startswith('orders.') or request.endpoint.startswith('customers.') or request.endpoint.startswith('returns.')) else '' }}>
+        <summary class="nav-section-label">SHITJET <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('orders.') else '' }}" href="{{ url_for('orders.index') }}"><i data-lucide="shopping-bag"></i> Porositë</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('customers.') else '' }}" href="{{ url_for('customers.index') }}"><i data-lucide="users"></i> Klientët</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('returns.') else '' }}" href="{{ url_for('returns.index') }}"><i data-lucide="rotate-ccw"></i> Kthimet</a>
+        </div>
+      </details>
+      <details class="nav-group" id="nav-logistics" {{ 'open' if request.endpoint and (request.endpoint.startswith('shipments.') or request.endpoint.startswith('couriers.') or request.endpoint.startswith('reconciliation.')) else '' }}>
+        <summary class="nav-section-label">LOGJISTIKA <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('shipments.') else '' }}" href="{{ url_for('shipments.index') }}"><i data-lucide="truck"></i> Dërgesat</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('couriers.') else '' }}" href="{{ url_for('couriers.index') }}"><i data-lucide="contact-round"></i> Korrierët</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('reconciliation.') else '' }}" href="{{ url_for('reconciliation.index') }}"><i data-lucide="landmark"></i> Rakordimi i pagesave</a>
+        </div>
+      </details>
+      <details class="nav-group" id="nav-catalog" {{ 'open' if request.endpoint and request.endpoint.startswith('products.') else '' }}>
+        <summary class="nav-section-label">KATALOGU <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('products.') else '' }}" href="{{ url_for('products.index') }}"><i data-lucide="package"></i> Produktet dhe stoku</a>
+          <a href="{{ url_for('products.categories') }}"><i data-lucide="tags"></i> Kategoritë</a>
+          <a href="{{ url_for('products.inventory') }}"><i data-lucide="boxes"></i> Inventari</a>
+          <a href="{{ url_for('products.suppliers') }}"><i data-lucide="truck"></i> Furnitorët</a>
+        </div>
+      </details>
+      <details class="nav-group" id="nav-finance" {{ 'open' if request.endpoint and (request.endpoint.startswith('financial.') or request.endpoint.startswith('expenses.')) else '' }}>
+        <summary class="nav-section-label">FINANCAT <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint == 'financial.overview' else '' }}" href="{{ url_for('financial.overview') }}"><i data-lucide="wallet-cards"></i> Përmbledhje financiare</a>
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('expenses.') else '' }}" href="{{ url_for('expenses.index') }}"><i data-lucide="receipt-text"></i> Shpenzimet</a>
+          <a class="{{ 'active' if request.endpoint == 'financial.profitability' else '' }}" href="{{ url_for('financial.profitability') }}"><i data-lucide="chart-no-axes-combined"></i> Fitimi dhe rentabiliteti</a>
+          <a class="{{ 'active' if request.endpoint == 'financial.cash_flow' else '' }}" href="{{ url_for('financial.cash_flow') }}"><i data-lucide="wallet-cards"></i> Fluksi i parasë</a>
+        </div>
+      </details>
+      <details class="nav-group" id="nav-analytics" {{ 'open' if request.endpoint and request.endpoint.startswith('reports.') else '' }}>
+        <summary class="nav-section-label">ANALITIKA <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('reports.') else '' }}" href="{{ url_for('reports.center') }}"><i data-lucide="file-chart-column"></i> Raportet</a>
+        </div>
+      </details>
+      {% if can_manage_subscription or can_manage_team or can_manage_settings %}
+      <details class="nav-group" id="nav-admin" {{ 'open' if request.endpoint and (request.endpoint.startswith('subscriptions.') or request.endpoint.startswith('team.') or request.endpoint.startswith('settings.')) else '' }}>
+        <summary class="nav-section-label">ADMINISTRIMI <i data-lucide="chevron-down"></i></summary>
+        <div class="nav-group-links">
+          {% if can_manage_team %}
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('team.') else '' }}" href="{{ url_for('team.index') }}"><i data-lucide="users-round"></i> Punonjësit</a>
+          {% endif %}
+          {% if can_manage_subscription %}
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('subscriptions.') else '' }}" href="{{ url_for('subscriptions.index') }}"><i data-lucide="credit-card"></i> Abonimi</a>
+          {% endif %}
+          {% if can_manage_settings %}
+          <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('settings.') else '' }}" href="{{ url_for('settings.index') }}"><i data-lucide="settings-2"></i> Cilësimet</a>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-help"><i data-lucide="sparkles"></i><strong>Biznesi yt, nën kontroll</strong><span>Menaxho. Dërgo. Fito.</span></div>
+      <div class="profile-row">
+        <span class="avatar">{{ current_user.name[0]|upper }}</span>
+        <span class="profile-copy"><strong>{{ current_user.name }}</strong><small>{{ current_user.email }}</small></span>
+        <a class="profile-logout" href="{{ url_for('auth.logout') }}" aria-label="Dil nga llogaria" title="Dil"><i data-lucide="log-out"></i></a>
+      </div>
+    </div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-button menu-toggle" id="menuToggle" aria-label="Hap menynë" aria-expanded="false" aria-controls="sidebar"><i data-lucide="menu"></i></button>
+        <div class="breadcrumbs"><a href="{{ url_for('dashboard.index') }}">PostaFlow</a><i data-lucide="chevron-right"></i><span>{% if request.endpoint == 'dashboard.index' %}Paneli{% elif request.endpoint and request.endpoint.startswith('orders.') %}Porositë{% elif request.endpoint and request.endpoint.startswith('products.') %}Produktet dhe stoku{% elif request.endpoint and request.endpoint.startswith('customers.') %}Klientët{% else %}Llogaria{% endif %}</span></div>
+      </div>
+      <div class="topbar-actions">
+        <details class="profile-menu">
+          <summary><span class="avatar">{{ current_user.name[0]|upper }}</span><span class="profile-menu-name">{{ current_user.name }}</span><i data-lucide="chevron-down"></i></summary>
+          <div class="profile-popover"><strong>{{ current_user.name }}</strong><span>{{ current_user.email }}</span><a href="{{ url_for('settings.change_password') }}"><i data-lucide="key-round"></i> Ndrysho fjalëkalimin</a><a href="{{ url_for('auth.logout') }}"><i data-lucide="log-out"></i> Dil nga llogaria</a></div>
+        </details>
+      </div>
+    </header>
+    <div class="content">
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% else %}
+{% block public_content %}{% endblock %}
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  lucide.createIcons();
+  const menuToggle = document.getElementById('menuToggle');
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  const closeMenu = () => {
+    sidebar?.classList.remove('open');
+    backdrop?.classList.remove('visible');
+    menuToggle?.setAttribute('aria-expanded', 'false');
+  };
+  menuToggle?.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    backdrop.classList.toggle('visible', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+  });
+  backdrop?.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

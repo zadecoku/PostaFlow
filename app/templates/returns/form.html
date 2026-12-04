@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Regjistro kthim — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">KTHIMET</span><h1>Regjistro kthim</h1></div></div>
+<form class="surface-card form-card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="row g-3">
+<div class="col-md-6"><label class="form-label" for="returnShipment">Dërgesa</label><select id="returnShipment" class="form-control" name="shipment_id" required>{% for shipment in shipments %}<option value="{{ shipment.id }}">{{ shipment.tracking_number }} — {{ shipment.order.order_number }} — {{ shipment.order.customer.name }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label" for="returnReason">Arsyeja</label><input id="returnReason" class="form-control" name="reason" required></div>
+<div class="col-md-4"><label class="form-label" for="returnExpense">Shpenzim transporti</label><input id="returnExpense" class="form-control" type="number" min="0" step="0.01" name="shipping_expense" value="0"></div>
+<div class="col-md-4"><label class="form-label" for="returnCondition">Gjendja e produktit</label><select id="returnCondition" class="form-control" name="product_condition"><option value="unknown">E panjohur</option><option value="resalable">E riprodhueshme</option><option value="damaged">E dëmtuar</option><option value="missing">Mungon</option></select></div>
+<div class="col-md-4"><label class="form-label" for="refundStatus">Statusi i rimbursimit</label><select id="refundStatus" class="form-control" name="refund_status"><option value="not_requested">Pa kërkesë</option><option value="pending">Në pritje</option><option value="processed">I përfunduar</option></select></div>
+<div class="col-12"><h2>Produktet e kthyer</h2>{% for shipment in shipments %}<div class="surface-card p-3 mb-2"><strong>{{ shipment.order.order_number }}</strong>{% for item in shipment.order.items %}<div class="row g-2 align-items-center mt-2"><div class="col-md-8">{{ item.product.name }} · maksimum {{ item.quantity }}</div><div class="col-md-4"><label class="visually-hidden" for="returnQty{{ item.id }}">Sasia e kthimit</label><input id="returnQty{{ item.id }}" class="form-control" type="number" min="0" max="{{ item.quantity }}" name="return_qty_{{ item.id }}" value="0"></div></div>{% endfor %}</div>{% endfor %}{% if not shipments %}<p class="text-muted">Nuk ka dërgesa të pranueshme për kthim.</p>{% endif %}</div>
+<div class="col-12"><label class="form-label" for="returnNotes">Shënime</label><textarea id="returnNotes" class="form-control" name="notes" rows="3"></textarea></div>
+</div><div class="form-actions"><a class="btn btn-light" href="{{ url_for('returns.index') }}">Anulo</a><button class="btn btn-primary" {% if not shipments %}disabled{% endif %}>Ruaj kthimin</button></div></form>
+{% endblock %}
