@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Pranimi i dokumenteve — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">LLOGARIA</span><h1>Dokumentet ligjore janë përditësuar</h1></div></div>
+<form method="post" class="surface-card form-card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if pending %}
+  <p>Për të vazhduar, lexoni dhe pranoni versionin aktual të:</p>
+  <ul>{% for key in pending %}<li><a href="{{ url_for(documents[key].endpoint) }}" target="_blank" rel="noopener">{{ documents[key].title }}</a> (versioni <code>{{ documents[key].version }}</code>)</li>{% endfor %}</ul>
+  <div class="form-check"><input class="form-check-input" type="checkbox" id="acceptPending" name="accept_terms" value="yes" required><label class="form-check-label" for="acceptPending">I kam lexuar dhe i pranoj dokumentet e mësipërme.</label></div>
+  <div class="form-actions"><button class="btn btn-primary" data-once>Prano dhe vazhdo</button></div>
+  {% else %}
+  <p>Keni pranuar versionin aktual të të gjitha dokumenteve.</p>
+  <div class="form-actions"><a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Vazhdo</a></div>
+  {% endif %}
+</form>
+{% endblock %}

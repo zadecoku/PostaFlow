@@ -11,6 +11,7 @@ from app.models import (
     Business, Role, User, BusinessMembership, Customer, Product, Order, OrderItem
 )
 from app.models import BusinessSubscription, SubscriptionPlan
+from app.notification_service import ensure_business_settings
 from app.subscriptions.service import create_trial_subscription, effective_subscription_status
 
 
@@ -45,6 +46,8 @@ with app.app_context():
         db.session.add(BusinessMembership(business_id=business.id, user_id=demo_user.id, role=roles["owner"]))
         db.session.flush()
 
+    # Every real business gets a settings row on first use; the demo one too.
+    ensure_business_settings(business)
     subscription = BusinessSubscription.query.filter_by(business_id=business.id).first()
     if subscription is None:
         create_trial_subscription(business.id, actor_user_id=demo_user.id)

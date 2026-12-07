@@ -4,7 +4,7 @@
 <div class="page-heading"><div><span class="eyebrow">INFORMACION LIGJOR</span><h1>{% block legal_title %}{% endblock %}</h1></div></div>
 <div class="legal-draft-banner" role="note"><strong>DRAFT — kërkon rishikim ligjor profesional para lançimit komercial.</strong> Ky dokument përshkruan funksionimin aktual të PostaFlow, por nuk është rishikuar nga një jurist. Fushat e shënuara “[Për t'u plotësuar]” janë ende të pavendosura.</div>
 <article class="surface-card legal-doc">
-  <p class="muted-cell">Përditësuar së fundmi: {{ legal.updated }}</p>
+  <p class="muted-cell">Përditësuar së fundmi: {{ legal.updated }}{% if legal.version %} · Versioni: <code>{{ legal.version }}</code>{% endif %}</p>
   {% block legal_body %}{% endblock %}
   <h2>Kontakti</h2>
   <p>Ofruesi i shërbimit: {{ fill(legal.entity) }}, NIPT: {{ fill(legal.nipt) }}, adresa: {{ fill(legal.address) }}.</p>

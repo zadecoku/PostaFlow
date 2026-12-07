@@ -1,6 +1,8 @@
 from functools import wraps
-from flask import abort, g, session
+from flask import abort, g, has_request_context, request, session
 from flask_login import current_user, login_required
+from sqlalchemy import event
+from sqlalchemy.orm import Session
 from werkzeug.exceptions import HTTPException
 from .models import (
     Business, BusinessMembership, BusinessSubscription, MembershipPermission, Permission,
@@ -70,20 +72,61 @@ def require_permission(*permission_keys, allow_expired=False):
             raise SubscriptionAccessError(description=message)
 
 
+def _resolve_permission_keys(membership):
+    """All permission keys granted to a membership: role grants plus overrides."""
+    permissions = {p.id: p.key for p in Permission.query.all()}
+    granted = {
+        permissions[row.permission_id]
+        for row in RolePermission.query.filter_by(role_id=membership.role_id).all()
+        if row.permission_id in permissions
+    }
+    for override in MembershipPermission.query.filter_by(membership_id=membership.id).all():
+        key = permissions.get(override.permission_id)
+        if key is None:
+            continue
+        if override.granted:
+            granted.add(key)
+        else:
+            granted.discard(key)
+    return frozenset(granted)
+
+
+def membership_permission_keys(membership):
+    """Granted keys, resolved once per request (3 queries instead of 3 per check).
+
+    The cache lives on the current request only, so a permission change is
+    visible from the next request on.
+    """
+    if membership is None:
+        return frozenset()
+    if not has_request_context():
+        return _resolve_permission_keys(membership)
+    cache = request.environ.setdefault("postaflow.permission_cache", {})
+    cache_key = (membership.id, membership.role_id)
+    if cache_key not in cache:
+        cache[cache_key] = _resolve_permission_keys(membership)
+    return cache[cache_key]
+
+
+def clear_permission_cache():
+    if has_request_context():
+        request.environ.pop("postaflow.permission_cache", None)
+
+
+_PERMISSION_MODELS = (Permission, RolePermission, MembershipPermission, BusinessMembership)
+
+
+@event.listens_for(Session, "after_flush")
+def _invalidate_permission_cache(session, _flush_context):
+    """Drop cached grants as soon as any permission-related row changes."""
+    for obj in list(session.new) + list(session.dirty) + list(session.deleted):
+        if isinstance(obj, _PERMISSION_MODELS):
+            clear_permission_cache()
+            return
+
+
 def membership_has_permission(membership, permission_key):
-    permission = Permission.query.filter_by(key=permission_key).first()
-    if permission is None:
-        return False
-    override = MembershipPermission.query.filter_by(
-        membership_id=membership.id,
-        permission_id=permission.id,
-    ).first()
-    if override is not None:
-        return override.granted
-    return RolePermission.query.filter_by(
-        role_id=membership.role_id,
-        permission_id=permission.id,
-    ).first() is not None
+    return permission_key in membership_permission_keys(membership)
 
 
 def platform_admin_required(view):

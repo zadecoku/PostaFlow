@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
@@ -478,3 +478,72 @@ def support_update(ticket_id):
         db.session.commit()
         flash("Kërkesa u përditësua.", "success")
     return redirect(url_for("platform_admin.support_ticket", ticket_id=ticket.id))
+
+
+@platform_admin_bp.route("/data-requests")
+@platform_admin_required
+def data_requests():
+    from ..models import DataRequest
+    from ..privacy.routes import REQUEST_STATUSES, REQUEST_TYPES
+
+    status = request.args.get("status", "")
+    query = DataRequest.query
+    if status in REQUEST_STATUSES:
+        query = query.filter(DataRequest.status == status)
+    else:
+        status = ""
+    items = query.order_by(DataRequest.created_at.desc()).paginate(
+        page=request.args.get("page", 1, type=int), per_page=30, error_out=False
+    )
+    return render_template(
+        "platform_admin/data_requests.html", items=items, status=status,
+        statuses=REQUEST_STATUSES, types=REQUEST_TYPES,
+    )
+
+
+@platform_admin_bp.route("/data-requests/<int:request_id>/update", methods=["POST"])
+@platform_admin_required
+def update_data_request(request_id):
+    """Record the handling of a privacy request. Never deletes data.
+
+    Account closure is fulfilled by deactivating the account (reversible) and
+    ending its sessions; deletion requests can only be marked as handled.
+    """
+    from ..models import DataRequest, User
+    from ..privacy.routes import REQUEST_STATUSES
+    from ..security import bump_session_version
+
+    item = db.session.get(DataRequest, request_id) or abort(404)
+    new_status = request.form.get("status", item.status)
+    note = (request.form.get("resolution_note", "") or "").strip()
+    action = request.form.get("account_action", "")
+    if new_status not in REQUEST_STATUSES or len(note) > 2000:
+        flash("Të dhënat e përditësimit janë të pavlefshme.", "error")
+        return redirect(url_for("platform_admin.data_requests"))
+    if new_status in {"completed", "rejected"} and not note:
+        flash("Shkruani një shënim përgjigjeje para mbylljes së kërkesës.", "error")
+        return redirect(url_for("platform_admin.data_requests"))
+    subject = db.session.get(User, item.user_id)
+    details = [f"status={item.status}->{new_status}"]
+    if action in {"deactivate", "reactivate"}:
+        if item.request_type != "account_closure" or subject is None:
+            abort(400)
+        if subject.id == current_user.id or subject.platform_admin:
+            flash("Llogaritë e administratorëve nuk mbyllen nga ky panel.", "error")
+            return redirect(url_for("platform_admin.data_requests"))
+        subject.active = action == "reactivate"
+        if action == "deactivate":
+            bump_session_version(subject)
+        details.append(f"account={'active' if subject.active else 'inactive'}")
+    item.status = new_status
+    item.resolution_note = note or item.resolution_note
+    if new_status in {"completed", "rejected"}:
+        item.handled_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        item.handled_by_id = current_user.id
+    _record_platform_action(
+        "data_request_updated", "data_request", item.id,
+        f"type={item.request_type}; " + "; ".join(details),
+    )
+    db.session.commit()
+    flash("Kërkesa u përditësua.", "success")
+    return redirect(url_for("platform_admin.data_requests"))

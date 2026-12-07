@@ -60,6 +60,9 @@ class User(UserMixin, db.Model):
     active = db.Column(db.Boolean, nullable=False, default=True)
     platform_admin = db.Column(db.Boolean, nullable=False, default=False)
     email_verified_at = db.Column(db.DateTime)
+    # Incremented on password change/reset; sessions carrying an older value
+    # are rejected (ends every other signed-in session).
+    session_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     memberships = db.relationship("BusinessMembership", back_populates="user")
 
     def set_password(self, password):
@@ -659,3 +662,36 @@ class SupportTicketMessage(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
     ticket = db.relationship("SupportTicket", back_populates="messages")
     author = db.relationship("User")
+
+
+class LegalAcceptance(db.Model):
+    """A user's acceptance of one version of a legal document (append-only)."""
+    __tablename__ = "legal_acceptances"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    document = db.Column(db.String(32), nullable=False)
+    version = db.Column(db.String(40), nullable=False)
+    accepted_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    ip_hash = db.Column(db.String(64))
+    user = db.relationship("User")
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "document", "version", name="uq_legal_acceptance_version"),
+    )
+
+
+class DataRequest(db.Model):
+    """Privacy request (access, deletion, account closure). Never deletes data by itself."""
+    __tablename__ = "data_requests"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), index=True)
+    request_type = db.Column(db.String(24), nullable=False)
+    status = db.Column(db.String(24), nullable=False, default="submitted", index=True)
+    details = db.Column(db.String(2000), nullable=False, default="")
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    handled_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))
+    handled_at = db.Column(db.DateTime)
+    resolution_note = db.Column(db.String(2000))
+    user = db.relationship("User", foreign_keys=[user_id])
+    business = db.relationship("Business")
+    handled_by = db.relationship("User", foreign_keys=[handled_by_id])

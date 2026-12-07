@@ -347,7 +347,7 @@ def test_help_article_links_respect_permissions(client, app):
     login_as(client, "employee@test.local")
     assert 'href="/products/inventory"' not in article_links(client, "produktet-dhe-stoku")
     assert 'href="/orders/"' in article_links(client, "porosite")
-    client.get("/auth/logout")
+    client.post("/auth/logout")
     login(client)
     assert 'href="/products/inventory"' in article_links(client, "produktet-dhe-stoku")
 
@@ -397,17 +397,17 @@ def test_support_ticket_visibility_and_tenant_isolation(client, app):
         db.session.commit()
     login(client)
     owner_ticket = create_ticket(client, subject="Kërkesa e pronarit").headers["Location"]
-    client.get("/auth/logout")
+    client.post("/auth/logout")
     login_as(client, "employee@test.local")
     employee_ticket = create_ticket(client, subject="Kërkesa e punonjësit").headers["Location"]
     listing = client.get("/support/").text
     assert "Kërkesa e punonjësit" in listing and "Kërkesa e pronarit" not in listing
     assert client.get(owner_ticket).status_code == 404
-    client.get("/auth/logout")
+    client.post("/auth/logout")
     login(client)
     listing = client.get("/support/").text
     assert "Kërkesa e punonjësit" in listing and "Kërkesa e pronarit" in listing
-    client.get("/auth/logout")
+    client.post("/auth/logout")
     login_as(client, "other@test.local")
     assert client.get(owner_ticket).status_code == 404
     assert client.get(employee_ticket).status_code == 404
@@ -460,7 +460,7 @@ def test_platform_admin_support_reply_internal_note_audit_and_notification(clien
     ticket_id = int(location.rstrip("/").rsplit("/", 1)[-1])
     assert client.get("/platform-admin/support").status_code == 403
     assert client.post(f"/platform-admin/support/{ticket_id}/reply", data={"body": "Përgjigje e paautorizuar"}).status_code == 403
-    client.get("/auth/logout")
+    client.post("/auth/logout")
     with app.app_context():
         make_platform_admin()
         db.session.commit()
@@ -477,7 +477,7 @@ def test_platform_admin_support_reply_internal_note_audit_and_notification(clien
         _, owner, _ = owner_context()
         notes = Notification.query.filter_by(user_id=owner.id, category="support").all()
         assert len(notes) == 1  # internal notes do not notify
-    client.get("/auth/logout")
+    client.post("/auth/logout")
     login(client)
     detail = client.get(location).text
     assert "Ju lutem provoni përsëri tani." in detail

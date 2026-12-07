@@ -13,6 +13,9 @@ from ..models import (
 from ..subscriptions.service import create_trial_subscription
 from ..email_service import EmailService, verification_email, password_reset_email
 
+from ..legal import record_acceptance
+from ..security import bump_session_version, end_user_session, rate_limited, secure_password, start_user_session
+
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
@@ -95,12 +98,7 @@ def _record_email_action(email_key, ip_key, now):
 
 
 def _secure_password(password):
-    return (
-        isinstance(password, str)
-        and len(password) >= 10
-        and any(character.isalpha() for character in password)
-        and any(character.isdigit() for character in password)
-    )
+    return secure_password(password)
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
@@ -126,9 +124,8 @@ def login():
                 ), 403
             LoginAttempt.query.filter_by(bucket_key=email_key).delete(synchronize_session=False)
             db.session.commit()
-            session.pop("active_business_id", None)
-            login_user(user)
-            pending_invitation = session.pop("pending_team_invitation", None)
+            pending_invitation = session.get("pending_team_invitation")
+            start_user_session(user)
             if pending_invitation:
                 return redirect(url_for("team.accept_invitation", token=pending_invitation))
             return redirect(url_for("dashboard.index"))
@@ -142,16 +139,22 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard.index"))
     if request.method == "POST":
+        if rate_limited("register-ip", current_app.config.get("REGISTER_RATE_LIMIT_MAX", 5), 3600):
+            flash("Shumë regjistrime nga kjo lidhje. Provoni përsëri më vonë.", "error")
+            return render_template("auth/register.html"), 429
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         password_confirmation = request.form.get("password_confirmation", "")
         business_name = request.form.get("business_name", "").strip()
-        if not all((name, email, password, business_name)) or len(password) < 8:
-            flash("Plotësoni të gjitha fushat. Fjalëkalimi duhet të ketë të paktën 8 karaktere.", "error")
+        if not all((name, email, password, business_name)) or not secure_password(password):
+            flash("Plotësoni të gjitha fushat. Fjalëkalimi duhet të ketë të paktën 10 karaktere, një shkronjë dhe një numër.", "error")
             return render_template("auth/register.html")
         if password_confirmation and password != password_confirmation:
             flash("Fjalëkalimi dhe konfirmimi nuk përputhen.", "error")
+            return render_template("auth/register.html")
+        if request.form.get("accept_terms") != "yes":
+            flash("Për të krijuar llogarinë duhet të pranoni Kushtet e përdorimit dhe Politikën e abonimit.", "error")
             return render_template("auth/register.html")
         owner_role = Role.query.filter_by(name="owner").first()
         if not owner_role:
@@ -169,6 +172,7 @@ def register():
             timezone="Europe/Tirane",
         ))
         create_trial_subscription(business.id, actor_user_id=user.id)
+        record_acceptance(user)
         try:
             db.session.commit()
         except IntegrityError:
@@ -194,13 +198,11 @@ def register():
     return render_template("auth/register.html")
 
 
-@auth_bp.route("/logout")
+@auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
-    logout_user()
-    session.pop("active_business_id", None)
-    session.pop("pending_team_invitation", None)
-    session.pop("issued_invitation_url", None)
+    # POST + CSRF token: a third-party page cannot sign the user out.
+    end_user_session()
     return redirect(url_for("public.home"))
 
 
@@ -329,6 +331,7 @@ def reset_password(token):
             return render_template("auth/reset_password.html", token=token)
         record.used_at = now
         record.user.set_password(password)
+        bump_session_version(record.user)
         db.session.commit()
         logout_user()
         session.clear()

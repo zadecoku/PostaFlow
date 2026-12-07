@@ -21,7 +21,7 @@
 </main>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.querySelectorAll('[data-password-target]').forEach(button => button.addEventListener('click', () => {
   const input = document.getElementById(button.dataset.passwordTarget);
   const show = input.type === 'password';

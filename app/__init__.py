@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timezone, date
+from datetime import datetime, timedelta, timezone, date
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 import click
@@ -7,6 +7,52 @@ from flask import Flask, g, render_template
 from dotenv import load_dotenv
 from .extensions import db, migrate, login_manager, csrf
 from .models import User
+from .security import init_security
+
+
+# Albanian labels for stored status values (one key per value; checked by tests).
+STATUS_LABELS = {
+    # Orders
+    "new": "E re",
+    "confirmed": "Konfirmuar",
+    "preparing": "Në përgatitje",
+    "ready": "Gati për dërgesë",
+    "shipped": "Dërguar",
+    "delivered": "Dorëzuar",
+    "returned": "Kthyer",
+    "cancelled": "Anuluar",
+    # Shared workflow states
+    "pending": "Në pritje",
+    "approved": "E aprovuar",
+    "rejected": "E refuzuar",
+    # Payment status and methods
+    "collected": "Arkëtuar",
+    "not_specified": "Pa specifikuar",
+    "cash": "Para në dorë",
+    "bank": "Transfertë bankare",
+    "card": "Kartë",
+    "cod": "Pagesë në dorëzim",
+    # Shipments
+    "handed_to_courier": "Dorëzuar korrierit",
+    "in_transit": "Në tranzit",
+    "failed": "Dështuar",
+    # Settlements
+    "draft": "Draft",
+    "partial": "Pjesërisht",
+    "settled": "E rakorduar",
+    # Subscriptions
+    "trialing": "Në periudhë prove",
+    "active": "Aktiv",
+    "expired": "I skaduar",
+    "grandfathered": "Qasje e ruajtur",
+    # Returns: product condition and refund status
+    "unknown": "E panjohur",
+    "resalable": "E rishitshme",
+    "damaged": "E dëmtuar",
+    "missing": "Mungon",
+    "not_requested": "Pa rimbursim",
+    "processed": "I përfunduar",
+}
 
 
 def create_app(config_object=None):
@@ -53,6 +99,12 @@ def create_app(config_object=None):
         LEGAL_NIPT=os.getenv("LEGAL_NIPT", "").strip(),
         LEGAL_ADDRESS=os.getenv("LEGAL_ADDRESS", "").strip(),
         PRIVACY_CONTACT_EMAIL=os.getenv("PRIVACY_CONTACT_EMAIL", "").strip(),
+        # Phase 6.5 hardening
+        MAX_CONTENT_LENGTH=int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024,
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=int(os.getenv("SESSION_LIFETIME_HOURS", "12"))),
+        CSP_REPORT_ONLY=os.getenv("CSP_REPORT_ONLY", "false").lower() == "true",
+        LEGAL_ACCEPTANCE_ENFORCED=os.getenv("LEGAL_ACCEPTANCE_ENFORCED", "false").lower() == "true",
+        LOG_LEVEL=os.getenv("LOG_LEVEL", "INFO").upper(),
     )
     if config_object:
         app.config.from_object(config_object)
@@ -65,6 +117,10 @@ def create_app(config_object=None):
         if app.config["DEMO_MODE"]:
             raise RuntimeError("Demo mode must remain disabled in production.")
 
+    from .operations import configure_logging, production_checks
+    production_checks(app)
+    configure_logging(app)
+
     os.makedirs(app.instance_path, exist_ok=True)
     db.init_app(app)
     migrate.init_app(app, db)
@@ -76,8 +132,16 @@ def create_app(config_object=None):
 
     @login_manager.user_loader
     def load_user(user_id):
+        from flask import session
         user = db.session.get(User, int(user_id))
-        return user if user and user.active else None
+        if not user or not user.active:
+            return None
+        # A password change/reset increments session_version; older sessions end.
+        if session.get("session_version", 0) != (user.session_version or 0):
+            return None
+        return user
+
+    init_security(app)
 
     @app.cli.command("provision-platform-admin")
     @click.option("--email", prompt=True)
@@ -123,6 +187,17 @@ def create_app(config_object=None):
             created = generate_all()
         click.echo(f"Notifications created: {created}")
 
+    @app.cli.command("backup-db")
+    @click.option("--dest", default=None, help="Dosja e kopjeve (parazgjedhur: instance/backups).")
+    def backup_db(dest):
+        """Create a verified SQLite backup (never overwrites)."""
+        from .operations import backup_sqlite
+        try:
+            target = backup_sqlite(app, dest)
+        except RuntimeError as exc:
+            raise click.ClickException(str(exc))
+        click.echo(f"Kopja u krijua dhe u verifikua: {target.name}")
+
     @app.cli.command("purge-email-outbox")
     @click.option("--days", default=30, show_default=True, type=click.IntRange(min=0))
     def purge_email_outbox(days):
@@ -154,6 +229,7 @@ def create_app(config_object=None):
     from .notifications.routes import notifications_bp
     from .help.routes import help_bp
     from .support.routes import support_bp
+    from .privacy.routes import privacy_bp
     from .onboarding.routes import onboarding_bp
     from .tenant import SubscriptionAccessError
     from .subscriptions.service import SubscriptionQuotaError
@@ -178,6 +254,11 @@ def create_app(config_object=None):
     app.register_blueprint(help_bp)
     app.register_blueprint(support_bp)
     app.register_blueprint(onboarding_bp)
+    app.register_blueprint(privacy_bp)
+    from .operations import ops_bp
+    app.register_blueprint(ops_bp)
+    from .privacy.routes import enforce_legal_acceptance
+    app.before_request(enforce_legal_acceptance)
 
     @app.errorhandler(SubscriptionAccessError)
     def handle_subscription_access_error(error):
@@ -254,33 +335,6 @@ def create_app(config_object=None):
 
     @app.template_filter("status_sq")
     def translate_status(value):
-        return {
-            "new": "E re",
-            "confirmed": "Konfirmuar",
-            "preparing": "Në përgatitje",
-            "ready": "Gati për dërgesë",
-            "shipped": "Dërguar",
-            "delivered": "Dorëzuar",
-            "returned": "Kthyer",
-            "cancelled": "Anuluar",
-            "pending": "Në pritje",
-            "collected": "Arkëtuar",
-            "pending": "Në pritje",
-            "handed_to_courier": "Dorëzuar korrierit",
-            "in_transit": "Në tranzit",
-            "failed": "Dështuar",
-            "draft": "Draft",
-            "partial": "Pjesërisht",
-            "settled": "E rakorduar",
-            "trialing": "Në periudhë prove",
-            "active": "Aktiv",
-            "expired": "I skaduar",
-            "grandfathered": "Qasje e ruajtur",
-            "confirmed": "Konfirmuar",
-            "rejected": "Refuzuar",
-            "approved": "E aprovuar",
-            "rejected": "E refuzuar",
-            "processed": "E përfunduar",
-        }.get(value, value or "—")
+        return STATUS_LABELS.get(value, value or "—")
 
     return app

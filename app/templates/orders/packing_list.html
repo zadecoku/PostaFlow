@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista e paketimit · {{ orders|length }} porosi</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<style>@media print{.no-print{display:none}.print-sheet{box-shadow:none;border:0;margin:0}.packing-order{break-inside:avoid}}.print-sheet{max-width:900px;margin:30px auto;padding:36px;border:1px solid #cbd5e1;background:#fff}.packing-order{border-top:2px solid #0f172a;padding-top:14px;margin-top:22px}</style>
+</head>
+<body>
+<main class="print-sheet">
+<div class="no-print form-actions"><button class="btn btn-primary" type="button" data-print>Printo</button><a class="btn btn-light" href="{{ url_for('orders.index') }}">Kthehu</a></div>
+<h1>Lista e paketimit</h1>
+<p><strong>{{ current_business.name if current_business else 'PostaFlow' }}</strong> · {{ orders|length }} porosi</p>
+<h2>Përmbledhja për mbledhjen e produkteve</h2>
+<div class="table-responsive"><table class="table data-table"><thead><tr><th>SKU</th><th>Produkti</th><th>Varianti</th><th>Sasia totale</th></tr></thead><tbody>
+{% for row in pick_totals %}<tr><td>{{ row.sku or '—' }}</td><td>{{ row.name }}</td><td>{{ row.variant or '—' }}</td><td><strong>{{ row.quantity }}</strong></td></tr>{% endfor %}
+</tbody></table></div>
+{% for order in orders %}
+<section class="packing-order">
+<h2>{{ order.order_number }} <small class="muted">· {{ order.created_at|sqdate(True) }} · {{ order.status|status_sq }}</small></h2>
+<p>{{ order.customer.name }} · {{ order.contact_phone or order.customer.phone }}</p>
+<p><strong>Adresa:</strong> {{ order.delivery_address or order.customer.address }}{% if order.customer.city %}, {{ order.customer.city }}{% endif %}</p>
+{% if order.customer_notes %}<p><strong>Shënime të klientit:</strong> {{ order.customer_notes }}</p>{% endif %}
+<div class="table-responsive"><table class="table data-table"><thead><tr><th>Produkti</th><th>Varianti</th><th>SKU</th><th>Sasia</th><th><span class="visually-hidden">Kontrolluar</span>✓</th></tr></thead><tbody>
+{% for item in order.items %}<tr><td>{{ item.product_name_snapshot or item.product.name }}</td><td>{{ item.variant_attributes_snapshot or '—' }}</td><td>{{ item.sku_snapshot or item.product.sku }}</td><td>{{ item.quantity }}</td><td>☐</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
+{% endfor %}
+</main>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

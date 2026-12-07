@@ -22,7 +22,7 @@
 </div>
 <div class="analytics-grid">
   <section class="surface-card chart-card">
-    <div class="section-heading"><div><h2>Të ardhurat e konfirmuara</h2><p>Porosi të dorëzuara · {{ chart_range_label }}</p></div><form class="chart-range-filter" method="get" aria-label="Periudha e grafikut"><label class="visually-hidden" for="chartRange">Periudha</label><select id="chartRange" name="range" class="form-control form-control-sm" onchange="this.form.submit()"><option value="7" {{ 'selected' if selected_range == '7' }}>7 ditë</option><option value="14" {{ 'selected' if selected_range == '14' }}>14 ditë</option><option value="30" {{ 'selected' if selected_range == '30' }}>30 ditë</option><option value="month" {{ 'selected' if selected_range == 'month' }}>Ky muaj</option></select></form></div>
+    <div class="section-heading"><div><h2>Të ardhurat e konfirmuara</h2><p>Porosi të dorëzuara · {{ chart_range_label }}</p></div><form class="chart-range-filter" method="get" aria-label="Periudha e grafikut"><label class="visually-hidden" for="chartRange">Periudha</label><select id="chartRange" name="range" class="form-control form-control-sm" data-autosubmit><option value="7" {{ 'selected' if selected_range == '7' }}>7 ditë</option><option value="14" {{ 'selected' if selected_range == '14' }}>14 ditë</option><option value="30" {{ 'selected' if selected_range == '30' }}>30 ditë</option><option value="month" {{ 'selected' if selected_range == 'month' }}>Ky muaj</option></select></form></div>
     {% if chart_data.revenue|sum > 0 %}<div class="chart-wrap"><canvas id="revenueChart" aria-label="Grafiku i të ardhurave të konfirmuara për 14 ditët e fundit"></canvas></div>
     {% else %}<div class="chart-empty"><span class="empty-icon"><i data-lucide="chart-no-axes-column-increasing"></i></span><strong>Grafiku do të shfaqet me porositë e dorëzuara</strong><p>Të dhënat reale të biznesit do të paraqiten këtu.</p></div>{% endif %}
   </section>
@@ -54,7 +54,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
   const dashboardData = {{ chart_data|tojson }};
   const revenueCanvas = document.getElementById('revenueChart');
   if (revenueCanvas && window.Chart) {

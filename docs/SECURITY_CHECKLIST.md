@@ -12,4 +12,11 @@
 - Phase 6.4: all state changes (mark read, preferences, onboarding dismiss, ticket actions) are POST with CSRF; GET requests do not mutate.
 - Phase 6.4: notification emails are never sent unless `NOTIFICATION_EMAILS_ENABLED=true` and SMTP is configured; the development outbox view returns 404 outside `APP_ENV=development`.
 - Phase 6.4: support tickets are tenant-isolated (foreign IDs return 404), rate-limited (10 tickets / 60 messages per user per hour), length-limited and autoescaped; platform-admin replies, internal notes and updates are audited.
-- Known gap: no security headers / CSP yet; CDN assets would need allow-listing (Phase 6.6).
+- Phase 6.5: CSP (`script-src` self + nonce + jsDelivr/unpkg), nosniff, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP, HSTS in production, `no-store` on signed-in pages. `CSP_REPORT_ONLY` is a rollback switch (keep false).
+- Phase 6.5: session cleared on login and invitation acceptance; logout is POST + CSRF and clears the session; `users.session_version` ends other sessions after password change/reset or account closure; sessions last 12 hours.
+- Phase 6.5: new passwords need 10+ characters with a letter and a digit (password change: 12+).
+- Phase 6.5: rate limits on registration, invitations, invitation acceptance, password change, payment requests and privacy requests (see `docs/OPERATIONS.md`).
+- Phase 6.5: `MAX_CONTENT_LENGTH` (10 MB default), reconciliation import 2 MB / 5000 rows, expense documents checked by file signature, sanitised download names, import previews stored server-side.
+- Phase 6.5: formula-injection protection on every CSV/XLSX export; error pages show no exception text; logs mask emails and tokens.
+- Phase 6.5: RBAC matrix tests for all roles, platform-admin routes and foreign-tenant ids.
+- Known gaps (Phase 7): style-src `'unsafe-inline'`, CDN assets without SRI, no MFA, registration account enumeration, no dependency audit or penetration test.

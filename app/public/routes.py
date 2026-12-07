@@ -46,7 +46,7 @@ def home():
 # DRAFTS ONLY. Content reflects implemented behaviour and must be reviewed by a
 # qualified lawyer before commercial launch (see docs/LEGAL_ASSUMPTIONS.md).
 
-LEGAL_LAST_UPDATED = "4 dhjetor 2026"
+from ..legal import LEGAL_DOCUMENTS, LEGAL_LAST_UPDATED
 
 
 def _legal(template):
@@ -60,6 +60,7 @@ def _legal(template):
             "privacy_email": config.get("PRIVACY_CONTACT_EMAIL", ""),
             "contact_email": config.get("PUBLIC_CONTACT_EMAIL", ""),
             "updated": LEGAL_LAST_UPDATED,
+            "version": LEGAL_DOCUMENTS.get(template, {}).get("version"),
         },
     )
 

@@ -15,6 +15,8 @@ from ..subscriptions.service import (
 from ..tenant import current_business, require_permission
 
 
+from ..security import rate_limited
+
 subscriptions_bp = Blueprint("subscriptions", __name__, url_prefix="/subscription")
 
 
@@ -31,6 +33,9 @@ def index():
 
     if request.method == "POST":
         require_permission("manage_subscription", allow_expired=True)
+        if rate_limited("payment-request", 5, 3600, identity=f"business:{business.id}"):
+            flash("Shumë kërkesa pagese brenda një ore. Provoni përsëri më vonë.", "error")
+            return redirect(url_for("subscriptions.index"))
         plan = SubscriptionPlan.query.filter_by(
             key=request.form.get("plan_key", "").strip(),
             active=True,

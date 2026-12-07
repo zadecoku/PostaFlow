@@ -20,6 +20,8 @@ from ..subscriptions.service import (
 from ..tenant import SubscriptionAccessError, current_business, require_permission
 
 
+from ..security import rate_limited, secure_password, start_user_session
+
 team_bp = Blueprint("team", __name__, url_prefix="/team")
 INVITATION_LENGTH_DAYS = 7
 ASSIGNABLE_ROLES = {"employee", "sales", "warehouse", "finance"}
@@ -84,6 +86,9 @@ def index():
     now = utc_now()
 
     if request.method == "POST":
+        if rate_limited("team-invite", 20, 3600, identity=f"business:{business.id}"):
+            flash("Shumë ftesa brenda një ore. Provoni përsëri më vonë.", "error")
+            return redirect(url_for("team.index"))
         try:
             email = validate_email(
                 request.form.get("email", ""),
@@ -311,6 +316,8 @@ def deactivate_member(membership_id):
 
 @team_bp.route("/invite/<token>", methods=["GET", "POST"])
 def accept_invitation(token):
+    if request.method == "POST" and rate_limited("invite-accept-ip", 10, 900):
+        abort(429)
     invitation = _valid_invitation(token)
     if current_user.is_authenticated and current_user.email.lower() != invitation.email:
         abort(403)
@@ -334,8 +341,8 @@ def accept_invitation(token):
     else:
         name = request.form.get("name", "").strip()
         password = request.form.get("password", "")
-        if not name or len(name) > 120 or len(password) < 8:
-            flash("Emri është i detyrueshëm dhe fjalëkalimi duhet të ketë të paktën 8 karaktere.", "error")
+        if not name or len(name) > 120 or not secure_password(password):
+            flash("Emri është i detyrueshëm dhe fjalëkalimi duhet të ketë të paktën 10 karaktere, një shkronjë dhe një numër.", "error")
             return render_template(
                 "team/accept_invitation.html",
                 invitation=invitation,
@@ -392,8 +399,7 @@ def accept_invitation(token):
     except IntegrityError:
         db.session.rollback()
         abort(409)
-    login_user(user)
-    session.pop("pending_team_invitation", None)
+    start_user_session(user)
     session["active_business_id"] = invitation.business_id
     flash("Ftesa u pranua me sukses.", "success")
     return redirect(url_for("dashboard.index"))

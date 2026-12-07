@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Cakto korrierin — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">LOGJISTIKA</span><h1>Cakto korrierin për disa porosi</h1></div></div>
+{% if skipped %}<div class="alert alert-warning">{{ skipped }} porosi u anashkaluan: duhet të jenë të konfirmuara dhe pa dërgesë.</div>{% endif %}
+{% if not couriers %}<div class="alert alert-warning">Së pari shtoni të paktën një korrier aktiv.</div>{% endif %}
+<form method="post" class="surface-card table-card">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<p class="muted-cell px-3 pt-3 mb-0">Të gjitha dërgesat ruhen së bashku: nëse një rresht ka gabim, asnjë dërgesë nuk krijohet.</p>
+<div class="table-responsive"><table class="table data-table"><thead><tr><th>Porosia</th><th>Klienti</th><th>Totali</th><th>Korrieri</th><th>Numri i gjurmimit</th></tr></thead><tbody>
+{% for order in orders %}{% set entered = values.get(order.id, {}) %}<tr>
+<td><input type="hidden" name="order_id" value="{{ order.id }}"><strong class="order-number">{{ order.order_number }}</strong><div class="muted-cell">{{ order.status|status_sq }}</div></td>
+<td>{{ order.customer.name }}<div class="muted-cell">{{ order.delivery_address or order.customer.address }}</div></td>
+<td>{{ order.total|money(current_business.currency) }}</td>
+<td><label class="visually-hidden" for="courier-{{ order.id }}">Korrieri për {{ order.order_number }}</label><select id="courier-{{ order.id }}" class="form-control form-control-sm" name="courier_{{ order.id }}" required>{% for courier in couriers %}<option value="{{ courier.id }}" {% if (entered.courier_id and entered.courier_id|string == courier.id|string) or (not entered.courier_id and courier.id == default_courier_id) %}selected{% endif %}>{{ courier.name }}</option>{% endfor %}</select></td>
+<td><label class="visually-hidden" for="tracking-{{ order.id }}">Numri i gjurmimit për {{ order.order_number }}</label><input id="tracking-{{ order.id }}" class="form-control form-control-sm{% if errors.get(order.id) %} is-invalid{% endif %}" name="tracking_{{ order.id }}" value="{{ entered.tracking or '' }}" maxlength="120" required {% if errors.get(order.id) %}aria-describedby="error-{{ order.id }}"{% endif %}>{% if errors.get(order.id) %}<div id="error-{{ order.id }}" class="invalid-feedback d-block">{{ errors[order.id] }}</div>{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div>
+<div class="form-actions px-3 pb-3"><label class="visually-hidden" for="bulkNotes">Shënime</label><input id="bulkNotes" class="form-control" name="notes" placeholder="Shënime për të gjitha dërgesat (opsionale)"><a class="btn btn-light" href="{{ url_for('orders.index') }}">Anulo</a><button class="btn btn-primary" data-once {% if not couriers %}disabled{% endif %}>Krijo {{ orders|length }} dërgesa</button></div>
+</form>
+{% endblock %}

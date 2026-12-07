@@ -15,7 +15,7 @@
 <section class="surface-card chart-card"><div class="section-heading"><div><h2>Performanca e korrierëve</h2><p>Suksesi i dorëzimit në përqindje</p></div></div>{% if courier %}<div class="status-chart-wrap"><canvas id="courierChart"></canvas></div>{% else %}<div class="chart-empty"><strong>Nuk ka dërgesa për periudhën</strong></div>{% endif %}</section>
 <section class="surface-card chart-card"><div class="section-heading"><div><h2>Krahasimi i periudhave</h2><p>Periudha aktuale kundrejt periudhës paraprake</p></div></div><div class="status-legend"><span><i style="--legend-color:#4F46E5"></i>Shitjet aktuale <b>{{ comparison.current.net_sales|money(current_business.currency) }}</b></span><span><i style="--legend-color:#94A3B8"></i>Shitjet e mëparshme <b>{{ comparison.previous.net_sales|money(current_business.currency) }}</b></span><span><i style="--legend-color:#16A34A"></i>Ndryshimi <b>{{ comparison.net_sales_change_percent }}%</b></span></div></section>
 </div>
-<section class="surface-card chart-card mt-3"><div class="section-heading"><div><h2>Eksporto raportin e shitjeve</h2><p>Totale sipas porosive reale të dorëzuara në periudhën e zgjedhur</p></div></div><div class="quick-actions mt-3"><a class="btn btn-light report-export" data-format="csv">CSV</a><a class="btn btn-light report-export" data-format="xlsx">Excel</a><a class="btn btn-primary report-export" data-format="pdf">PDF profesional</a><button class="btn btn-secondary" onclick="window.print()">Printo</button></div></section>
+<section class="surface-card chart-card mt-3"><div class="section-heading"><div><h2>Eksporto raportin e shitjeve</h2><p>Totale sipas porosive reale të dorëzuara në periudhën e zgjedhur</p></div></div><div class="quick-actions mt-3"><a class="btn btn-light report-export" data-format="csv">CSV</a><a class="btn btn-light report-export" data-format="xlsx">Excel</a><a class="btn btn-primary report-export" data-format="pdf">PDF profesional</a><button class="btn btn-secondary" type="button" data-print>Printo</button></div></section>
 <section class="surface-card chart-card mt-3"><div class="section-heading"><div><h2>Raport i përgjithshëm</h2><p>Shitje, burime, qytete dhe performanca e produkteve/varianteve</p></div></div><div class="quick-actions mt-3"><a class="btn btn-light summary-export" data-format="csv">CSV i përgjithshëm</a><a class="btn btn-light summary-export" data-format="xlsx">Excel i përgjithshëm</a><a class="btn btn-primary summary-export" data-format="pdf">PDF i përgjithshëm</a></div></section>
 <section class="surface-card chart-card mt-3"><div class="section-heading"><div><h2>Raporte analitike</h2><p>Eksporte CSV, Excel dhe PDF me të njëjtën periudhë</p></div></div><div class="quick-actions mt-3">
 <span class="dropdown"><button class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">Analitika klientëve</button><div class="dropdown-menu"><a class="dropdown-item analytical-export" data-report="customer-analytics" data-format="csv">CSV</a><a class="dropdown-item analytical-export" data-report="customer-analytics" data-format="xlsx">Excel</a><a class="dropdown-item analytical-export" data-report="customer-analytics" data-format="pdf">PDF</a></div></span>
@@ -28,7 +28,7 @@
 <div class="alert alert-warning mt-3">Raportet financiare janë dokumente operativë dhe nuk zëvendësojnë certifikimin kontabël, tatimor ose fiskalizimin.</div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 for (const link of document.querySelectorAll('.report-export')) {
   link.addEventListener('click', event => {
     const form = document.getElementById('reportFilters');
@@ -52,7 +52,7 @@ for (const link of document.querySelectorAll('.analytical-export')) {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 const courierCanvas = document.getElementById('courierChart');
 if (courierCanvas && window.Chart) {
   const courierRows = {{ courier|tojson }};

@@ -19,6 +19,8 @@ from ..models import (
 from ..tenant import current_business, require_permission
 
 
+from ..security import bump_session_version, rate_limited, secure_password
+
 settings_bp = Blueprint("settings", __name__, url_prefix="/settings")
 ALLOWED_CURRENCIES = {"ALL", "EUR", "USD"}
 IMAGE_FORMATS = {
@@ -191,13 +193,17 @@ def change_password():
         current_password = request.form.get("current_password", "")
         new_password = request.form.get("new_password", "")
         confirmation = request.form.get("confirmation", "")
+        if rate_limited("password-change", 5, 900, identity=f"user:{user.id}"):
+            flash("Shumë përpjekje për ndryshimin e fjalëkalimit. Provoni përsëri më vonë.", "error")
+            return render_template("settings/password.html"), 429
         if not user.check_password(current_password):
             flash("Fjalëkalimi aktual nuk është i saktë.", "error")
             return render_template("settings/password.html")
-        if len(new_password) < 12 or new_password != confirmation:
-            flash("Fjalëkalimi i ri duhet të ketë të paktën 12 karaktere dhe konfirmimet të përputhen.", "error")
+        if not secure_password(new_password, min_length=12) or new_password != confirmation:
+            flash("Fjalëkalimi i ri duhet të ketë të paktën 12 karaktere, një shkronjë dhe një numër, dhe konfirmimet të përputhen.", "error")
             return render_template("settings/password.html")
         user.set_password(new_password)
+        bump_session_version(user)
         db.session.commit()
         logout_user()
         session.clear()

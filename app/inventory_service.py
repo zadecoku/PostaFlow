@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from flask import abort
 from sqlalchemy import update
+from sqlalchemy.orm import selectinload
 
 from .extensions import db
 from .models import InventoryMovement, Product, ProductVariant
@@ -279,7 +280,12 @@ def unit_is_low(physical, reserved, minimum):
 def low_stock_items(business_id):
     """Active stock units whose available stock (physical - reserved) is at or below minimum."""
     items = []
-    products = Product.query.filter_by(business_id=business_id, active=True).order_by(Product.name).all()
+    products = (
+        Product.query.options(selectinload(Product.variants))
+        .filter_by(business_id=business_id, active=True)
+        .order_by(Product.name)
+        .all()
+    )
     for product in products:
         for variant, physical, reserved, minimum in stock_units(product):
             if unit_is_low(physical, reserved, minimum):

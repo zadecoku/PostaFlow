@@ -6,13 +6,15 @@ import os
 from sqlalchemy import or_
 from openpyxl import Workbook, load_workbook
 
-from flask import Blueprint, Response, abort, current_app, render_template, request, redirect, url_for, flash, send_file, session
+from flask import Blueprint, Response, abort, current_app, render_template, request, redirect, url_for, flash, send_file
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import (
     Product, InventoryMovement, ProductCategory, Supplier, ProductVariant,
     BusinessSubscription,
 )
+from ..export_utils import formula_safe as _formula_safe
+from ..import_preview import load_preview, pop_preview, save_preview
 from ..tenant import current_business, require_permission
 from ..subscriptions.service import enforce_quota
 from ..inventory_service import adjust as inventory_adjust, stock_units, unit_is_low
@@ -519,15 +521,12 @@ def restore(product_id):
     return redirect(url_for("products.detail", product_id=product.id))
 
 
-def _formula_safe(value):
-    text = "" if value is None else str(value)
-    return "'" + text if text.startswith(("=", "+", "-", "@")) else text
 
 
 @products_bp.route("/export.csv")
 @login_required
 def export_csv():
-    require_permission("export_business_data")
+    require_permission("view_products", "export_business_data")
     business = current_business()
     products = Product.query.filter_by(business_id=business.id).order_by(Product.name).all()
     output = StringIO()
@@ -557,7 +556,7 @@ def export_csv():
 @products_bp.route("/export.xlsx")
 @login_required
 def export_xlsx():
-    require_permission("export_business_data")
+    require_permission("view_products", "export_business_data")
     business = current_business()
     products = Product.query.filter_by(business_id=business.id).order_by(Product.name).all()
     workbook = Workbook()
@@ -612,11 +611,11 @@ def import_products():
     require_permission("manage_products")
     business = current_business()
     if request.method == "GET":
-        preview = session.get("product_import_preview")
+        preview = load_preview(business.id)
         return render_template("products/import.html", preview=preview)
 
     if "confirm" in request.form:
-        preview = session.pop("product_import_preview", None)
+        preview = pop_preview(business.id)
         if not preview:
             flash("Nuk ka parapamje importi për konfirmim.", "error")
             return redirect(url_for("products.import_products"))
@@ -757,7 +756,7 @@ def import_products():
             "valid": error is None,
             "error": error,
         })
-    session["product_import_preview"] = preview
+    save_preview(business.id, preview)
     flash(f"Parapamja u krijua: {sum(row['valid'] for row in preview)} të vlefshme, {sum(not row['valid'] for row in preview)} të refuzuara.", "info")
     return redirect(url_for("products.import_products"))
 

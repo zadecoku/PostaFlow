@@ -67,30 +67,17 @@ def safe_link(path):
 # --- permissions -----------------------------------------------------------
 
 def allowed_permission_keys(membership, keys):
-    """Return the subset of permission keys the membership holds (3 queries)."""
+    """Return the subset of permission keys the membership holds.
+
+    Uses the per-request permission cache in tenant.py, so repeated checks on
+    one page cost no additional queries.
+    """
+    from .tenant import membership_permission_keys
+
     keys = {key for key in keys if key}
     if membership is None or not keys:
         return set()
-    permissions = {p.id: p.key for p in Permission.query.filter(Permission.key.in_(keys)).all()}
-    if not permissions:
-        return set()
-    granted = {
-        permissions[row.permission_id]
-        for row in RolePermission.query.filter(
-            RolePermission.role_id == membership.role_id,
-            RolePermission.permission_id.in_(permissions.keys()),
-        ).all()
-    }
-    for override in MembershipPermission.query.filter(
-        MembershipPermission.membership_id == membership.id,
-        MembershipPermission.permission_id.in_(permissions.keys()),
-    ).all():
-        key = permissions[override.permission_id]
-        if override.granted:
-            granted.add(key)
-        else:
-            granted.discard(key)
-    return granted
+    return set(keys) & set(membership_permission_keys(membership))
 
 
 def _category_permissions():

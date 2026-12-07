@@ -1,4 +1,4 @@
-from io import StringIO
+from io import BytesIO, StringIO
 from datetime import datetime, date
 from decimal import Decimal, InvalidOperation
 import csv
@@ -11,14 +11,22 @@ from ..tenant import current_business, require_permission
 
 reconciliation_bp = Blueprint("reconciliation", __name__, url_prefix="/reconciliation")
 
+MAX_IMPORT_BYTES = 2 * 1024 * 1024
+MAX_IMPORT_ROWS = 5000
+GENERIC_IMPORT_ERROR = "Skedari i importit përmban vlera të pavlefshme (numra, data ose ID). Kontrolloni formatin dhe provoni përsëri."
+
+
+class ReconciliationError(ValueError):
+    """Validation error whose (Albanian) message is safe to show to the user."""
+
 
 def parse_decimal(value, field_name="vlerë"):
     try:
         amount = Decimal(str(value).strip())
     except (InvalidOperation, AttributeError):
-        raise ValueError(f"{field_name} është e pavlefshme")
+        raise ReconciliationError(f"{field_name} është e pavlefshme")
     if not amount.is_finite() or amount < 0:
-        raise ValueError(f"{field_name} nuk mund të jetë negative")
+        raise ReconciliationError(f"{field_name} nuk mund të jetë negative")
     return amount.quantize(Decimal("0.01"))
 
 
@@ -75,7 +83,7 @@ def new():
             for order_text in order_ids:
                 order_id = int(order_text)
                 if order_id in seen:
-                    raise ValueError("Një porosi u zgjodh dy herë.")
+                    raise ReconciliationError("Një porosi u zgjodh dy herë.")
                 seen.add(order_id)
                 order = db.session.get(Order, order_id)
                 if not order or order.business_id != business.id or order.status != "delivered":
@@ -92,9 +100,13 @@ def new():
                 expected_total += expected
                 collected_total += collected
                 transferred_total += transferred
-        except ValueError as exc:
+        except ReconciliationError as exc:
             db.session.rollback()
             flash(str(exc), "error")
+            return render_template("reconciliation/form.html", couriers=couriers, delivered_orders=delivered_orders)
+        except ValueError:
+            db.session.rollback()
+            flash("Të dhënat e rakordimit janë të pavlefshme.", "error")
             return render_template("reconciliation/form.html", couriers=couriers, delivered_orders=delivered_orders)
         settlement.expected_amount = expected_total
         settlement.collected_amount = collected_total
@@ -134,29 +146,38 @@ def import_csv():
         return redirect(url_for("reconciliation.index"))
     try:
         rows = []
+        content = file.read(MAX_IMPORT_BYTES + 1)
+        if len(content) > MAX_IMPORT_BYTES:
+            raise ReconciliationError("Skedari është më i madh se 2 MB.")
         if file.filename.lower().endswith(".csv"):
-            rows = list(csv.DictReader(StringIO(file.read().decode("utf-8-sig"))))
+            rows = list(csv.DictReader(StringIO(content.decode("utf-8-sig"))))
         elif file.filename.lower().endswith(".xlsx"):
-            workbook = load_workbook(file, read_only=True, data_only=True)
+            workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
             sheet = workbook.active
             headers = [str(cell.value).strip() if cell.value is not None else "" for cell in sheet[1]]
-            rows = [dict(zip(headers, [cell.value for cell in row])) for row in sheet.iter_rows(min_row=2)]
+            rows = []
+            for row in sheet.iter_rows(min_row=2):
+                if len(rows) > MAX_IMPORT_ROWS:
+                    break
+                rows.append(dict(zip(headers, [cell.value for cell in row])))
         else:
-            raise ValueError("Formati i skedarit duhet të jetë CSV ose XLSX.")
+            raise ReconciliationError("Formati i skedarit duhet të jetë CSV ose XLSX.")
+        if len(rows) > MAX_IMPORT_ROWS:
+            raise ReconciliationError(f"Importi lejon deri në {MAX_IMPORT_ROWS} rreshta.")
         required = {"settlement_number", "courier_id", "settlement_date", "order_id", "collected_amount", "transferred_amount"}
         if not rows or not required.issubset(set(rows[0].keys())):
-            raise ValueError("Kolonat e kërkuara: settlement_number, courier_id, settlement_date, order_id, collected_amount, transferred_amount.")
+            raise ReconciliationError("Kolonat e kërkuara: settlement_number, courier_id, settlement_date, order_id, collected_amount, transferred_amount.")
         groups = {}
         for row in rows:
             number = str(row["settlement_number"]).strip()
             groups.setdefault(number, []).append(row)
         for number, group in groups.items():
             if CourierSettlement.query.filter_by(business_id=business.id, settlement_number=number).first():
-                raise ValueError(f"Rakordimi {number} ekziston tashmë.")
+                raise ReconciliationError(f"Rakordimi {number} ekziston tashmë.")
             first = group[0]
             courier = db.session.get(Courier, int(first["courier_id"]))
             if not courier or courier.business_id != business.id:
-                raise ValueError("Korrieri nuk i përket këtij biznesi.")
+                raise ReconciliationError("Korrieri nuk i përket këtij biznesi.")
             settlement_date = datetime.strptime(str(first["settlement_date"])[:10], "%Y-%m-%d").date()
             settlement = CourierSettlement(
                 business_id=business.id, courier_id=courier.id, settlement_number=number,
@@ -172,9 +193,9 @@ def import_csv():
             for row in group:
                 order = db.session.get(Order, int(row["order_id"]))
                 if not order or order.business_id != business.id or order.status != "delivered":
-                    raise ValueError("Një porosi importi nuk është e vlefshme për këtë biznes.")
+                    raise ReconciliationError("Një porosi importi nuk është e vlefshme për këtë biznes.")
                 if order.id in seen:
-                    raise ValueError(f"Porosia {order.id} përsëritet në të njëjtin rakordim.")
+                    raise ReconciliationError(f"Porosia {order.id} përsëritet në të njëjtin rakordim.")
                 seen.add(order.id)
                 collected = parse_decimal(row["collected_amount"], "Pagesa e arkëtuar")
                 transferred = parse_decimal(row["transferred_amount"], "Pagesa e transferuar")
@@ -192,9 +213,12 @@ def import_csv():
             settlement.status = "settled" if settlement.discrepancy_amount == 0 else "partial"
         db.session.commit()
         flash("Importi i rakordimit u përfundua.", "success")
-    except (ValueError, InvalidOperation, csv.Error) as exc:
+    except ReconciliationError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+    except (ValueError, InvalidOperation, csv.Error, KeyError, TypeError):
+        db.session.rollback()
+        flash(GENERIC_IMPORT_ERROR, "error")
     except Exception:
         db.session.rollback()
         flash("Skedari i importit nuk mund të validohej.", "error")

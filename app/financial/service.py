@@ -31,6 +31,19 @@ class FinancialEngine:
     def __init__(self, business_id):
         self.business_id = business_id
 
+    def _local_date(self, value):
+        """Calendar date of a UTC-naive period bound in the business timezone.
+
+        Expense and settlement dates are local calendar dates, while period
+        bounds are UTC instants of local midnight (e.g. 1 June 00:00 Tirana is
+        31 May 22:00 UTC). Comparing with value.date() would shift the period
+        by one day.
+        """
+        from ..models import Business
+        from ..timeutils import business_timezone, utc_naive_to_local
+        zone = business_timezone(db.session.get(Business, self.business_id))
+        return utc_naive_to_local(value, zone).date()
+
     def delivered_orders(self, start=None, end=None):
         query = Order.query.filter(
             Order.business_id == self.business_id,
@@ -76,9 +89,9 @@ class FinancialEngine:
             Expense.active.is_(True),
         )
         if start:
-            expense_query = expense_query.filter(Expense.expense_date >= start.date())
+            expense_query = expense_query.filter(Expense.expense_date >= self._local_date(start))
         if end:
-            expense_query = expense_query.filter(Expense.expense_date < end.date())
+            expense_query = expense_query.filter(Expense.expense_date < self._local_date(end))
         expenses = expense_query.all()
 
         courier_expense_records = sum((money(e.amount) for e in expenses if e.category == "Shërbime korrieri"), ZERO)
@@ -96,9 +109,9 @@ class FinancialEngine:
 
         settlement_query = CourierSettlement.query.filter_by(business_id=self.business_id)
         if start:
-            settlement_query = settlement_query.filter(CourierSettlement.settlement_date >= start.date())
+            settlement_query = settlement_query.filter(CourierSettlement.settlement_date >= self._local_date(start))
         if end:
-            settlement_query = settlement_query.filter(CourierSettlement.settlement_date < end.date())
+            settlement_query = settlement_query.filter(CourierSettlement.settlement_date < self._local_date(end))
         settlements = settlement_query.all()
         commissions = sum((money(s.commission_amount) for s in settlements), ZERO)
         settlement_shipping = sum((money(s.shipping_deductions) for s in settlements), ZERO)

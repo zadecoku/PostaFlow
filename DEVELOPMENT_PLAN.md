@@ -74,15 +74,32 @@
 - Latest complete pytest result: 101 passed (71 existing + 30 new in `tests/test_phase64.py`).
 - The Phase 6.3 390px advanced-order layout was verified in a real headless Chrome viewport and a defect was found and fixed (see PROJECT_STATUS).
 
+## Phase 6.5 completed - Final verification & commercial readiness
+- Additive migration `5e7c9a2b4d18` adds `users.session_version`, `legal_acceptances` and `data_requests`. Rehearsed on a copy of the verified backup `instance/postaflow.pre-phase6.5-20261207.db` (downgrade restores the copy exactly), then applied: 41 of 42 data tables identical row by row, `users` changed only by the new column (all existing columns unchanged), `integrity_check` ok, no FK violations. `alembic_version` (`8b2f4d6a1c90` → `5e7c9a2b4d18`) checked separately.
+- Order, shipment and return integrity: one order-status service (`app/order_status_service.py`) owns transitions, stock release/fulfilment and activity records. Shipment status keeps the order in sync (handed to courier / in transit → shipped, delivered → delivered); a "delivered" shipment no longer bypasses fulfilment. Marking an order "returned" no longer restocks; stock comes back only when a return is approved in the Returns module, with legacy restocks offset so nothing is counted twice. Bulk and single status changes never return a 500 on stock errors.
+- Features: bulk courier assignment (`/shipments/bulk`, up to 100 orders, all-or-nothing), batch packing list (`/orders/packing-list`), SKU/variant/notes on the packing slip, return form uses order snapshots.
+- Defects fixed: finance role could export customers/products without view permission; dashboard low-stock KPI ignored reserved stock and variants; duplicate/missing status translations; formula injection in several exports (numbers now stay numeric); raw exception text in reconciliation; manifest/inventory export timezones and delivery address; off-by-one-day expense/settlement period filter in the financial engine; outstanding COD list using a different period basis than its total; shipment creation without order-status check; same-product return lines skipping restock.
+- Security: CSP with per-request nonce and security headers, inline handlers moved to `static/js/app.js`, session cleared on login/invitation acceptance, POST-only logout, `session_version` ends other sessions after password change/reset or account closure, 10 MB request limit, expense document signature check, server-side import previews, new rate limits, unified password rule (10+ characters with a letter and a digit; password change keeps its 12-character minimum), Albanian error pages without technical details.
+- RBAC and tenant matrix for all six roles, platform-admin routes and foreign-tenant ids (`tests/test_phase65_rbac.py`); controlled financial dataset with HTML = CSV = XLSX checks (`tests/test_phase65_reporting.py`).
+- Legal and privacy: versioned legal documents (`app/legal.py`), required terms checkbox with per-version acceptance records, optional re-acceptance (`LEGAL_ACCEPTANCE_ENFORCED`, default off), "Privatësia dhe të dhënat" page with own-account JSON export and access/deletion/closure requests, platform-admin queue `/platform-admin/data-requests` (audited; closure = reversible deactivation; **nothing is deleted**).
+- Operations: `/healthz`, log redaction of emails/tokens, production startup checks, `flask backup-db`, `docs/OPERATIONS.md`, permission checks resolved once per request (orders page 25 → 16 queries, dashboard 59 → 44).
+- Browser verification: headless Chrome (CDP) at 390/768/1280 px on 20 changed or key pages: no CSP violations, no JS errors, icons and charts render, no horizontal overflow (two pre-existing overflow defects found and fixed: orders filter bar at 768 px, products heading buttons at 390 px).
+- Latest complete pytest result: 158 passed.
+
 ## Next milestones
 
-### Phase 6.5 - Commercial integrations
+The roadmap was renumbered in Phase 6.5: the former "6.5 Commercial integrations" moved to 6.7.
+
+### Phase 6.6 - Production readiness
+- PostgreSQL migration, production configuration and secrets, HTTPS, real scheduler for the CLI jobs in `docs/OPERATIONS.md`, monitoring, off-machine backups and restore drill
+
+### Phase 6.7 - Commercial integrations
 - Real email delivery
 - Payment provider or finalized manual billing workflow
 - Courier API integration
 
-### Phase 6.6 - Production readiness
-- PostgreSQL/production configuration, secrets, HTTPS, observability, backup/restore, security review, schedulers, and full release verification
+### Phase 7 - Independent security audit
+- Remove CSP `'unsafe-inline'` for styles, self-host front-end assets or add SRI, dependency audit, penetration test, MFA, registration account-enumeration fix
 
-### Phase 6.7 - Commercial launch
+### Commercial launch (after Phase 7)
 - Legal and billing signoff, pilot onboarding, courier/email acceptance testing, release candidate, incident runbook, and controlled launch

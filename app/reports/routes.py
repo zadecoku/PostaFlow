@@ -10,38 +10,19 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from ..export_utils import formula_safe as _formula_safe, pdf_font_name
 from ..tenant import current_business, require_permission
 from ..models import Order, Expense, Shipment, CourierSettlement, ReturnRecord
 from ..extensions import db
 from ..financial.service import FinancialEngine
 from ..reporting_service import ReportingService
-from ..timeutils import business_timezone, local_midnight_to_utc_naive, utc_naive_to_local
+from ..timeutils import request_period_bounds, business_timezone, local_midnight_to_utc_naive, utc_naive_to_local
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/reports")
 
 
 def period_bounds(business):
-    start_text = request.args.get("start", "").strip()
-    end_text = request.args.get("end", "").strip()
-    zone = business_timezone(business)
-    today = datetime.now(zone).date()
-    try:
-        start_date = datetime.strptime(start_text, "%Y-%m-%d").date() if start_text else today.replace(day=1)
-        end_date = (
-            datetime.strptime(end_text, "%Y-%m-%d").date() + timedelta(days=1)
-            if end_text else (today.replace(day=28) + timedelta(days=4)).replace(day=1)
-        )
-    except ValueError:
-        abort(400)
-    if end_date <= start_date:
-        abort(400)
-    return (
-        local_midnight_to_utc_naive(start_date, zone),
-        local_midnight_to_utc_naive(end_date, zone),
-        start_date,
-        end_date,
-        zone,
-    )
+    return request_period_bounds(business)
 
 
 @reports_bp.route("/")
@@ -74,9 +55,6 @@ def center():
     )
 
 
-def _formula_safe(value):
-    text = "" if value is None else str(value)
-    return "'" + text if text.startswith(("=", "+", "-", "@")) else text
 
 
 def report_summary(business, start, end):
@@ -172,18 +150,16 @@ def summary_xlsx():
 
 
 def sales_rows(business, start, end, zone):
-    orders = Order.query.filter(
-        Order.business_id == business.id,
-        Order.status == "delivered",
-        Order.created_at >= start,
-        Order.created_at < end,
-    ).order_by(Order.created_at.desc()).all()
     header = ["Porosia", "Data", "Klienti", "Qyteti", "Burimi", "Totali", "Zbritja"]
     return [header] + [
-        [_formula_safe(o.order_number), utc_naive_to_local(o.created_at, zone).strftime("%Y-%m-%d"), _formula_safe(o.customer.name), _formula_safe(o.customer.city),
-         _formula_safe(o.source), str(o.total), str(o.discount)]
-        for o in orders
+        [_formula_safe(row["order_number"]), utc_naive_to_local(row["created_at"], zone).strftime("%Y-%m-%d"),
+         _formula_safe(row["customer_name"]), _formula_safe(row["city"]), _formula_safe(row["source"]),
+         str(row["total"]), str(row["discount"])]
+        for row in ReportingService(business.id).delivered_sales(start, end)
     ]
+
+
+PDF_MAX_ROWS = 200
 
 
 @reports_bp.route("/sales.csv")
@@ -229,11 +205,7 @@ def sales_pdf():
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=A4, rightMargin=32, leftMargin=32, topMargin=38, bottomMargin=38)
     styles = getSampleStyleSheet()
-    try:
-        pdfmetrics.registerFont(TTFont("AlbanianSans", r"C:\Windows\Fonts\arial.ttf"))
-        font_name = "AlbanianSans"
-    except Exception:
-        font_name = "Helvetica"
+    font_name = pdf_font_name()
     for style_name in ("Title", "Heading2", "Heading1", "Normal"):
         styles[style_name].fontName = font_name
     story = [
@@ -247,7 +219,14 @@ def sales_pdf():
         Paragraph(f"Zbritje: {metrics['discounts']} {business.currency}", styles["Normal"]),
         Spacer(1, 12),
     ]
-    table = Table(rows[:50], repeatRows=1)
+    shown = rows[:PDF_MAX_ROWS + 1]
+    if len(rows) > len(shown):
+        story.append(Paragraph(
+            f"Shfaqen {PDF_MAX_ROWS} porositë më të fundit nga {len(rows) - 1}. "
+            "Për listën e plotë përdorni eksportin CSV ose Excel.",
+            styles["Normal"],
+        ))
+    table = Table(shown, repeatRows=1)
     table.setStyle(TableStyle([
         ("FONTNAME", (0, 0), (-1, -1), font_name),
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4F46E5")),
@@ -276,17 +255,7 @@ def _report_pdf(business, title, period_label, sections):
         title=f"{title} - {business.name}",
     )
     styles = getSampleStyleSheet()
-    font_name = "Helvetica"
-    try:
-        for font_path in (r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
-            try:
-                pdfmetrics.registerFont(TTFont("PostaFlowSans", font_path))
-                font_name = "PostaFlowSans"
-                break
-            except Exception:
-                continue
-    except Exception:
-        pass
+    font_name = pdf_font_name()
     for style_name in ("Title", "Heading2", "Heading1", "Normal"):
         styles[style_name].fontName = font_name
     story = [
@@ -462,7 +431,7 @@ def inventory_report_export(format):
     rows = [["Produkti", "SKU", "Varianti", "Fizik", "Rezervuar", "Kosto", "Vlerësimi"]]
     rows += [[r["product_name"], r["sku"], r["variant"], r["physical_stock"], r["reserved_stock"], str(r["purchase_cost"]), str(r["valuation"])] for r in valuation["items"]]
     movement_rows = [["Data", "Produkti", "SKU", "Lëvizja", "Ndryshimi", "Arsyeja"]]
-    movement_rows += [[m["created_at"].strftime("%Y-%m-%d %H:%M"), m["product_name"], m["sku"], m["movement_type"], m["quantity_change"], m["reason"]] for m in movements]
+    movement_rows += [[utc_naive_to_local(m["created_at"].replace(tzinfo=None), zone).strftime("%Y-%m-%d %H:%M"), m["product_name"], m["sku"], m["movement_type"], m["quantity_change"], m["reason"]] for m in movements]
     sections = [
         ("Vlerësimi i inventarit", [["Vlerësimi total", str(valuation["total_valuation"])], [], *rows]),
         ("Lëvizjet e stokut", movement_rows),

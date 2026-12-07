@@ -21,7 +21,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
 const data={{ chart_data|tojson }};
 if(document.getElementById('financialBars')) new Chart(document.getElementById('financialBars'),{type:'bar',data:{labels:data.labels,datasets:[{label:'Të ardhurat',data:data.revenue,backgroundColor:'#4F46E5'},{label:'Shpenzimet',data:data.expenses,backgroundColor:'#CBD5E1'}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
 if(document.getElementById('expenseChart')) new Chart(document.getElementById('expenseChart'),{type:'doughnut',data:{labels:data.expenseCategories,datasets:[{data:data.expenseValues,backgroundColor:['#4F46E5','#818CF8','#F59E0B','#16A34A','#0EA5E9','#CBD5E1','#EC4899','#14B8A6']}]},options:{maintainAspectRatio:false,cutout:'72%',plugins:{legend:{position:'bottom'}}}});

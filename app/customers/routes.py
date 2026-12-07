@@ -10,6 +10,7 @@ from sqlalchemy import or_
 
 from ..extensions import db
 from ..models import Customer, Order
+from ..export_utils import formula_safe
 from ..tenant import current_business, require_permission
 
 
@@ -20,11 +21,6 @@ def normalize_phone(value):
     return re.sub(r"\D", "", value or "")
 
 
-def formula_safe(value):
-    text = "" if value is None else str(value)
-    if text.startswith(("=", "+", "-", "@")):
-        return "'" + text
-    return text
 
 
 def _customer_duplicate(business_id, name, phone, email, exclude_id=None):
@@ -231,7 +227,7 @@ def _authorized_customers():
 @customers_bp.route("/export.csv")
 @login_required
 def export_csv():
-    require_permission("export_business_data")
+    require_permission("view_customers", "export_business_data")
     customers = _authorized_customers()
     output = StringIO()
     writer = csv.writer(output)
@@ -251,7 +247,7 @@ def export_csv():
 @customers_bp.route("/export.xlsx")
 @login_required
 def export_xlsx():
-    require_permission("export_business_data")
+    require_permission("view_customers", "export_business_data")
     customers = _authorized_customers()
     workbook = Workbook()
     sheet = workbook.active

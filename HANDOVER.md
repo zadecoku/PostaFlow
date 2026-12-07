@@ -2,15 +2,15 @@
 
 ## Handover purpose
 
-This document is the resume point after Phase 6.4. It describes the verified implementation without starting Phase 6.5 or changing the product scope.
+This document is the resume point after Phase 6.5. It describes the verified implementation without starting Phase 6.6 or changing the product scope.
 
 ## Project state
 
 - Product: Albanian multi-tenant Flask SaaS for order, customer, inventory, shipment, courier, return, expense, and financial management.
-- Current phase: **Phase 6.4 completed** (branch `phase-6.4`)
-- Next phase: **Phase 6.5 - Commercial integrations**
-- Latest Alembic head: `8b2f4d6a1c90`
-- Latest complete automated result: **101 passing tests**
+- Current phase: **Phase 6.5 completed** (branch `phase-6.5`, not yet committed)
+- Next phase: **Phase 6.6 - Production readiness**
+- Latest Alembic head: `5e7c9a2b4d18`
+- Latest complete automated result: **158 passing tests**
 - Local SQLite integrity: `ok` where verified
 - Production status: **Not deployment-ready**
 
@@ -64,6 +64,7 @@ The migrations form this additive chain:
 11. `7a3d1c9e6b42` - customer, catalog, and inventory
 12. `1c4e7a9d3b52` - advanced order management
 13. `8b2f4d6a1c90` - notifications, email outbox, support tickets, onboarding
+14. `5e7c9a2b4d18` - session versioning, legal acceptances, privacy data requests
 
 Apply migrations explicitly:
 
@@ -108,6 +109,8 @@ Back up `instance\postaflow.db` before upgrading an existing database. Do not us
 - Physical stock and reserved stock cannot become negative
 - Reserved stock cannot exceed physical stock
 - Fulfillment consumes a reservation exactly once
+- Order status changes go through `order_status_service.transition`; shipment status changes sync the order through `sync_order_with_shipment` (shipment failed/cancelled/returned leave the order unchanged)
+- Marking an order "returned" never changes stock; resellable items are restocked only when a return is approved in the Returns module (legacy order-level restocks are offset)
 - Cancellation/release restores reserved quantities
 - Order items preserve historical selling prices and purchase costs
 - Archiving an order changes no inventory or financial totals
@@ -144,9 +147,11 @@ Back up `instance\postaflow.db` before upgrading an existing database. Do not us
 - The 390px advanced-order layout was verified in Phase 6.4 with real headless Chrome viewport emulation; an overflow defect was fixed (see PROJECT_STATUS).
 - Notification emails are recorded in `email_outbox` but never transmitted while `NOTIFICATION_EMAILS_ENABLED=false`.
 - Legal pages are drafts pending professional review (`docs/LEGAL_ASSUMPTIONS.md`).
-- Recorded, not fixed: dashboard low-stock KPI ignores reserved stock/variants; `status_sq` duplicate keys; no CSP/security headers.
-- Bulk courier assignment remains incomplete.
-- Complete printable packing-list behavior remains incomplete.
+- CSP keeps `'unsafe-inline'` for styles and loads Bootstrap/Chart.js/Lucide/fonts from CDNs without SRI (Phase 7).
+- Registration reveals whether an email already has an account ("Ekziston një llogari me këtë email."); recorded for Phase 7.
+- One shipment per order; split/partial shipments and a packing-slip PDF are not implemented.
+- Privacy deletion requests are recorded and answered manually; no automated retention/deletion exists until a policy is approved.
+- Older tests write 76-byte test logos into `instance/uploads/1/logos` (pre-existing since Phase 5; the real database references none of them). They can be removed once confirmed; test upload folders should be isolated in a later cleanup.
 - No real SMTP provider, payment processor, courier API, or production deployment is active.
 - Invitation delivery and password recovery remain manual without a real mail sender.
 - The public contact address remains hidden until `PUBLIC_CONTACT_EMAIL` is configured.
@@ -170,22 +175,27 @@ This is the intended continuation sequence, not an instruction to implement beyo
 - See DEVELOPMENT_PLAN.md "Phase 6.4 completed"
 - Schedule `generate-notifications` and `purge-email-outbox` once a scheduler exists (Phase 6.6)
 
-### Phase 6.5 - Commercial integrations
+### Phase 6.5 - Final verification & commercial readiness (completed)
+- See DEVELOPMENT_PLAN.md "Phase 6.5 completed" and `docs/OPERATIONS.md`
+
+### Phase 6.6 - Production readiness
+- PostgreSQL migration and backup/restore verification (SQLite `backup-db` exists)
+- Production settings, secrets, HTTPS, monitoring (health check, log redaction and startup checks exist)
+- Scheduler for `expire-subscriptions`, `generate-notifications`, `purge-email-outbox`, `backup-db`
+- Queue/background work and data retention (retention needs an approved policy)
+- Load smoke tests and release rollback plan
+
+### Phase 6.7 - Commercial integrations (moved from 6.5)
 - Real email provider and invitation/password notification delivery
 - Payment provider integration or a formally finalized manual confirmation workflow
 - Courier API integration and webhook/status synchronization
 - Configured production public contact and support channels
-- Secrets/configuration and integration health reporting
-
-### Phase 6.6 - Production readiness
-- PostgreSQL migration and backup/restore verification
-- Production settings, secrets, HTTPS, secure cookies, logging, monitoring, and error handling
-- External security review and dependency review
-- Migrations, scheduler/expiry jobs, queue/background work, and data retention
-- Full browser/mobile regression matrix, load smoke tests, and release rollback plan
 - Paid plan enforcement with verified provider events
 
-### Phase 6.7 - Commercial launch
+### Phase 7 - Independent security audit
+- External security review, dependency audit, penetration test, MFA, stricter CSP
+
+### Commercial launch (after Phase 7)
 - Final legal review and real privacy/terms/cookies
 - Pilot onboarding and customer support procedures
 - Verified billing, renewal, suspension, and cancellation behavior
@@ -201,7 +211,7 @@ This is the intended continuation sequence, not an instruction to implement beyo
 4. Do not change source code or database records during handover-only requests
 5. Run only focused tests first:
    ```powershell
-   python -m pytest -q tests/test_phase64.py
+   python -m pytest -q tests/test_phase65.py tests/test_phase65_rbac.py
    ```
 6. For full verification:
    ```powershell

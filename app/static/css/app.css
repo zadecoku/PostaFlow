@@ -182,7 +182,7 @@ svg { width: 18px; height: 18px; stroke-width: 1.8; }
 .row-action:hover { color: var(--primary); background: #EEF2FF; }
 .row-action svg { width: 15px; }
 .empty-state { display: flex; min-height: 200px; align-items: center; justify-content: center; flex-direction: column; padding: 25px 15px; text-align: center; white-space: normal; }
-.filter-bar { display: flex; gap: 8px; margin: 0 0 15px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 15px; }
 .filter-bar .form-control { max-width: 310px; }
 .inline-form { display: flex; align-items: center; gap: 6px; }
 .inline-form .form-control { width: 82px; min-width: 68px; min-height: 32px; }
@@ -461,3 +461,22 @@ svg { width: 18px; height: 18px; stroke-width: 1.8; }
 .onboarding-card-head .quick-actions { align-items: flex-start; }
 .onboarding-card .progress-bar, .onboarding-progress .progress-bar { background: var(--primary); }
 .onboarding-card .progress, .onboarding-progress .progress { height: 8px; }
+
+/* Phase 6.5: error pages */
+.error-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg, #f8fafc); }
+.error-card { width: 100%; max-width: 520px; padding: 32px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.error-card .brand { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; text-decoration: none; }
+.error-code { margin: 0; color: var(--muted, #64748b); font-weight: 700; font-size: 13px; letter-spacing: .08em; }
+.error-card h1 { font-size: 24px; margin: 4px 0 10px; }
+.error-reference { color: var(--muted, #64748b); font-size: 12px; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.logout-form { display: inline; margin: 0; }
+.logout-form button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.profile-popover .logout-form button { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 7px; padding-top: 10px; border-top: 1px solid #F1F5F9; color: #475569; font-size: 11px; }
+.profile-popover .logout-form button:hover { color: var(--danger); }
+.profile-popover .logout-form button svg { width: 15px; }
+button.profile-logout { border: 0; background: transparent; cursor: pointer; }
+.admin-page { padding-top: 2rem; padding-bottom: 3rem; }
+.admin-filter-nav { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.admin-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.page-heading .form-actions { flex-wrap: wrap; max-width: 100%; }

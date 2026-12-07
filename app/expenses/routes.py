@@ -11,6 +11,7 @@ from sqlalchemy import func, or_
 from openpyxl import Workbook
 from ..extensions import db
 from ..models import Expense, FinancialAuditLog
+from ..export_utils import safe_row
 from ..tenant import current_business, require_permission
 
 expenses_bp = Blueprint("expenses", __name__, url_prefix="/expenses")
@@ -22,6 +23,21 @@ CATEGORIES = [
 ]
 PAYMENT_METHODS = ["Para në dorë", "Kartë", "Bankë", "COD", "Tjetër"]
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg"}
+# Magic bytes: the content must match the extension (not only the file name).
+DOCUMENT_SIGNATURES = {
+    ".pdf": b"%PDF-",
+    ".png": b"\x89PNG\r\n\x1a\n",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+}
+
+
+def clean_download_name(name, suffix=""):
+    """Keep the user's file name for downloads, minus paths and control characters."""
+    base = Path(str(name or "").replace("\\", "/")).name
+    base = "".join(ch for ch in base if ch.isprintable() and ch not in '"<>|:*?')
+    base = base.strip(" .")[:150]
+    return base or f"dokument{suffix}"
 
 
 def parse_decimal(value):
@@ -56,11 +72,15 @@ def save_document(file, business_id):
     file.stream.seek(0)
     if size > 5 * 1024 * 1024:
         raise ValueError("Dokumenti nuk mund të kalojë 5 MB.")
+    header = file.stream.read(8)
+    file.stream.seek(0)
+    if not header.startswith(DOCUMENT_SIGNATURES[suffix]):
+        raise ValueError("Përmbajtja e dokumentit nuk përputhet me llojin e skedarit.")
     folder = Path(current_app.instance_path) / "uploads" / str(business_id)
     folder.mkdir(parents=True, exist_ok=True)
     stored_name = f"{uuid4().hex}{suffix}"
     file.save(folder / stored_name)
-    return str(Path("uploads") / str(business_id) / stored_name).replace("\\", "/"), file.filename
+    return str(Path("uploads") / str(business_id) / stored_name).replace("\\", "/"), clean_download_name(file.filename, suffix)
 
 
 @expenses_bp.route("/")
@@ -205,13 +225,13 @@ def document(expense_id):
     expense = db.session.get(Expense, expense_id)
     if not expense or expense.business_id != business.id or not expense.document_path:
         abort(404)
-    return send_from_directory(current_app.instance_path, expense.document_path, as_attachment=True, download_name=expense.original_name)
+    return send_from_directory(current_app.instance_path, expense.document_path, as_attachment=True, download_name=clean_download_name(expense.original_name, Path(expense.document_path).suffix))
 
 
 def expense_export_rows(business):
     rows = Expense.query.filter_by(business_id=business.id, active=True).order_by(Expense.expense_date.desc()).all()
     return [["Data", "Përshkrimi", "Kategoria", "Shuma", "Monedha", "Pagesa", "Furnitori", "Referenca", "Shënime"]] + [
-        [r.expense_date.isoformat(), r.description, r.category, str(r.amount), r.currency, r.payment_method, r.supplier or "", r.reference or "", r.notes or ""]
+        safe_row([r.expense_date.isoformat(), r.description, r.category, str(r.amount), r.currency, r.payment_method, r.supplier or "", r.reference or "", r.notes or ""])
         for r in rows
     ]
 
@@ -239,7 +259,7 @@ def export_xlsx():
     stream = BytesIO()
     workbook.save(stream)
     stream.seek(0)
-    return send_from_directory(current_app.instance_path, ".", as_attachment=False) if False else Response(
+    return Response(
         stream.getvalue(),
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": "attachment; filename=shpenzimet.xlsx"},

@@ -18,6 +18,7 @@
       <a href="{{ url_for('platform_admin.plans') }}">Planet e abonimit</a>
       <a href="{{ url_for('platform_admin.audit_log') }}">Regjistri i veprimeve</a>
       <a href="{{ url_for('platform_admin.support_tickets') }}">Mbështetja</a>
+      <a href="{{ url_for('platform_admin.data_requests') }}">Kërkesat për të dhënat</a>
     </nav>
     <section class="kpi-grid" aria-label="Statistikat e platformës">
       <article class="card"><h2>Biznese gjithsej</h2><p>{{ business_count }}</p></article>
@@ -49,7 +50,7 @@
       </table></div>
       {% else %}<p class="empty-state">Nuk ka kërkesa për pagesa në pritje.</p>{% endif %}
     </section>
-    <a href="{{ url_for('auth.logout') }}">Dil</a>
+    <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Dil</button></form>
   </main>
 </body>
 </html>

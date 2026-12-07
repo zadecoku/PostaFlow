@@ -8,17 +8,18 @@
 </head>
 <body>
 <main class="print-sheet">
-<div class="no-print form-actions"><button class="btn btn-primary" onclick="window.print()">Printo</button><a class="btn btn-light" href="{{ url_for('orders.detail', order_id=order.id) }}">Kthehu</a></div>
+<div class="no-print form-actions"><button class="btn btn-primary" type="button" data-print>Printo</button><a class="btn btn-light" href="{{ url_for('orders.detail', order_id=order.id) }}">Kthehu</a></div>
 <h1>{{ 'Fleta e paketimit' if packing else 'Përmbledhja e porosisë' }}</h1>
 <p><strong>{{ current_business.name if current_business else 'PostaFlow' }}</strong></p>
 <p><strong>Referenca:</strong> {{ order.order_number }} · <strong>Data:</strong> {{ order.created_at|sqdate(True) }}</p>
 <h2>Klienti</h2>
 <p>{{ order.customer.name }} · {{ order.contact_phone or order.customer.phone }} · {{ order.contact_email or order.customer.email or '—' }}</p>
 <p><strong>Adresa:</strong> {{ order.delivery_address or order.customer.address }}</p>
-<table class="table data-table"><thead><tr><th>Produkti</th>{% if not packing %}<th>Varianti</th><th>SKU</th><th>Çmimi</th>{% endif %}<th>Sasia</th>{% if not packing %}<th>Nëntotali</th>{% endif %}</tr></thead><tbody>
-{% for item in order.items %}<tr><td>{{ item.product_name_snapshot or item.product.name }}</td>{% if not packing %}<td>{{ item.variant_attributes_snapshot or '—' }}</td><td>{{ item.sku_snapshot or item.product.sku }}</td><td>{{ item.unit_price_snapshot|money(current_business.currency) }}</td>{% endif %}<td>{{ item.quantity }}</td>{% if not packing %}<td>{{ (item.unit_price_snapshot * item.quantity)|money(current_business.currency) }}</td>{% endif %}</tr>{% endfor %}
+<table class="table data-table"><thead><tr><th>Produkti</th><th>Varianti</th><th>SKU</th>{% if not packing %}<th>Çmimi</th>{% endif %}<th>Sasia</th>{% if not packing %}<th>Nëntotali</th>{% endif %}</tr></thead><tbody>
+{% for item in order.items %}<tr><td>{{ item.product_name_snapshot or item.product.name }}</td><td>{{ item.variant_attributes_snapshot or '—' }}</td><td>{{ item.sku_snapshot or item.product.sku }}</td>{% if not packing %}<td>{{ item.unit_price_snapshot|money(current_business.currency) }}</td>{% endif %}<td>{{ item.quantity }}</td>{% if not packing %}<td>{{ (item.unit_price_snapshot * item.quantity)|money(current_business.currency) }}</td>{% endif %}</tr>{% endfor %}
 </tbody></table>
-{% if not packing %}<p><strong>Zbritja:</strong> {{ order.discount|money(current_business.currency) }}</p><p><strong>Transporti:</strong> {{ order.shipping_fee|money(current_business.currency) }}</p><p><strong>Totali:</strong> {{ order.total|money(current_business.currency) }}</p><p class="muted">Ky dokument është përmbledhje operative, jo faturë fiskale.</p>{% else %}<p><strong>Statusi:</strong> {{ order.status|status_sq }}</p>{% endif %}
+{% if not packing %}<p><strong>Zbritja:</strong> {{ order.discount|money(current_business.currency) }}</p><p><strong>Transporti:</strong> {{ order.shipping_fee|money(current_business.currency) }}</p><p><strong>Totali:</strong> {{ order.total|money(current_business.currency) }}</p><p class="muted">Ky dokument është përmbledhje operative, jo faturë fiskale.</p>{% else %}{% if order.customer_notes %}<p><strong>Shënime të klientit:</strong> {{ order.customer_notes }}</p>{% endif %}<p><strong>Statusi:</strong> {{ order.status|status_sq }}</p>{% endif %}
 </main>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

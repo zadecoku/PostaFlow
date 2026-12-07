@@ -8,6 +8,7 @@
 <ul>
   <li><strong>Llogaria e përdoruesit:</strong> emri, email-i, fjalëkalimi i ruajtur vetëm si hash i sigurt, data e verifikimit të email-it, anëtarësimi dhe roli në biznes.</li>
   <li><strong>Siguria:</strong> token-et e verifikimit dhe rivendosjes së fjalëkalimit ruhen vetëm si hash dhe skadojnë; përpjekjet për hyrje ruhen si identifikues të nxjerrë me HMAC nga email-i dhe adresa IP, bashkë me kohën, për të kufizuar sulmet.</li>
+  <li><strong>Pranimi i dokumenteve:</strong> gjatë regjistrimit ruhet cili version i kushteve, i politikës së privatësisë dhe i politikës së abonimit u pranua, koha e pranimit dhe një identifikues i nxjerrë me HMAC nga adresa IP.</li>
   <li><strong>Të dhënat e biznesit:</strong> emri, telefoni, adresa, email-i i kontaktit, logoja, cilësimet, abonimi dhe kërkesat për pagesë manuale.</li>
   <li><strong>Të dhënat e klientëve të biznesit:</strong> emri, telefoni, email-i, qyteti, adresa, shënimet dhe historiku i porosive, siç i regjistron biznesi.</li>
   <li><strong>Të dhëna operative:</strong> produkte, stok, porosi, dërgesa, rakordime, kthime, shpenzime dhe dokumentet e ngarkuara të shpenzimeve.</li>
@@ -21,7 +22,7 @@
 <p>Faqet ngarkojnë stile, ikona dhe fonte nga shërbime publike CDN (jsDelivr, unpkg dhe Google Fonts). Këto shërbime marrin adresën IP të shfletuesit kur faqja ngarkohet. <span class="placeholder">[Vendim për vetë-strehimin e këtyre skedarëve ose deklarimin e tyre si nën-përpunues]</span></p>
 <p>Ofruesi i strehimit dhe vendndodhja e serverëve: <span class="placeholder">[Për t'u plotësuar]</span>.</p>
 <h2>5. Ruajtja e të dhënave</h2>
-<p>Të dhënat e biznesit ruhen ndërsa llogaria është aktive. Skadimi ose ulja e planit të abonimit nuk i fshin të dhënat. Aktualisht nuk ka funksion vetë-shërbimi për fshirjen e llogarisë ose të biznesit; kërkesat për fshirje trajtohen nëpërmjet kontaktit më poshtë. Parapamjet e email-eve të njoftimeve mund të fshihen periodikisht nga administratori. <span class="placeholder">[Afatet e ruajtjes për çdo kategori të dhënash për t'u përcaktuar]</span></p>
+<p>Të dhënat e biznesit ruhen ndërsa llogaria është aktive. Skadimi ose ulja e planit të abonimit nuk i fshin të dhënat. Aktualisht nuk ka funksion vetë-shërbimi për fshirjen e llogarisë ose të biznesit; kërkesat për qasje, fshirje ose mbyllje të llogarisë mund të dërgohen nga faqja “Privatësia dhe të dhënat” në llogari ose nëpërmjet kontaktit më poshtë dhe shqyrtohen manualisht. Mbyllja e llogarisë bëhet me çaktivizim; asnjë e dhënë nuk fshihet automatikisht. Parapamjet e email-eve të njoftimeve mund të fshihen periodikisht nga administratori. <span class="placeholder">[Afatet e ruajtjes për çdo kategori të dhënash për t'u përcaktuar]</span></p>
 <h2>6. Siguria</h2>
 <p>Fjalëkalimet ruhen si hash, cookie e seancës është HttpOnly dhe SameSite=Lax, formularët mbrohen nga CSRF dhe të dhënat e çdo biznesi janë të ndara nga bizneset e tjera dhe të aksesueshme vetëm sipas lejeve të anëtarëve.</p>
 <h2>7. Të drejtat tuaja</h2>

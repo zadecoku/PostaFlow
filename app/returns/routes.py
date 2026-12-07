@@ -11,6 +11,21 @@ from ..inventory_service import adjust as inventory_adjust
 returns_bp = Blueprint("returns", __name__, url_prefix="/returns")
 
 
+def _legacy_order_restock(business_id, order_id):
+    """Quantities restocked directly by the legacy order "returned" status."""
+    credit = {}
+    movements = InventoryMovement.query.filter_by(
+        business_id=business_id,
+        movement_type="resellable_product_return",
+        reference_type="order",
+        reference_id=str(order_id),
+    ).all()
+    for movement in movements:
+        key = (movement.product_id, movement.variant_id)
+        credit[key] = credit.get(key, 0) + max(movement.quantity_change or 0, 0)
+    return credit
+
+
 @returns_bp.route("/")
 @login_required
 def index():
@@ -114,44 +129,45 @@ def approve(return_id):
         if not record.restock_approved:
             record.restock_approved = True
             record.restock_status = "approved"
-            if record.order.status != "returned":
-                for item in record.order.items:
-                    if record.items:
-                        returned_quantity = sum(
-                            return_item.quantity for return_item in record.items
-                            if return_item.order_item_id == item.id
-                        )
-                        for return_item in record.items:
-                            if return_item.order_item_id == item.id:
-                                eligible_quantity = return_item.quantity - return_item.restocked_quantity
-                                if eligible_quantity > 0:
-                                    inventory_adjust(
-                                        business.id,
-                                        item.product_id,
-                                        eligible_quantity,
-                                        0,
-                                        current_user.id,
-                                        "resellable_product_return",
-                                        f"Kthim i riprodhueshëm për {record.order.order_number}",
-                                        variant_id=item.variant_id,
-                                        reference_type="return",
-                                        reference_id=record.id,
-                                    )
-                                return_item.restocked_quantity += eligible_quantity
+            # Legacy (pre-Phase 6.5) orders marked "returned" were restocked
+            # immediately by the order status route. Count that stock as
+            # already restocked so it is never added twice.
+            legacy_credit = _legacy_order_restock(business.id, record.order_id)
+            restock_totals = {}
+            for item in record.order.items:
+                key = (item.product_id, item.variant_id)
+                if record.items:
+                    return_items = [ri for ri in record.items if ri.order_item_id == item.id]
+                else:
+                    return_items = [None]
+                for return_item in return_items:
+                    if return_item is None:
+                        eligible_quantity = item.quantity
                     else:
-                        returned_quantity = item.quantity
-                        inventory_adjust(
-                            business.id,
-                            item.product_id,
-                            returned_quantity,
-                            0,
-                            current_user.id,
-                            "resellable_product_return",
-                            f"Kthim i riprodhueshëm për {record.order.order_number}",
-                            variant_id=item.variant_id,
-                            reference_type="return",
-                            reference_id=record.id,
-                        )
+                        eligible_quantity = return_item.quantity - return_item.restocked_quantity
+                    covered = min(max(eligible_quantity, 0), legacy_credit.get(key, 0))
+                    legacy_credit[key] = legacy_credit.get(key, 0) - covered
+                    to_restock = eligible_quantity - covered
+                    if to_restock > 0:
+                        restock_totals[key] = restock_totals.get(key, 0) + to_restock
+                    if return_item is not None and eligible_quantity > 0:
+                        return_item.restocked_quantity += eligible_quantity
+            # One movement per product/variant: the inventory idempotency key is
+            # (movement type, return id, product, variant), so lines that share a
+            # product must be restocked together.
+            for (product_id, variant_id), quantity in restock_totals.items():
+                inventory_adjust(
+                    business.id,
+                    product_id,
+                    quantity,
+                    0,
+                    current_user.id,
+                    "resellable_product_return",
+                    f"Kthim i rishitshëm për {record.order.order_number}",
+                    variant_id=variant_id,
+                    reference_type="return",
+                    reference_id=record.id,
+                )
         else:
             record.restock_status = "approved"
     elif physically_received and condition != "resalable":

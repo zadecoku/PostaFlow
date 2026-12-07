@@ -5,40 +5,14 @@ from flask_login import login_required
 from ..tenant import current_business, require_permission
 from ..models import Expense, CourierSettlement, ReturnRecord, ReturnItem, Order, Shipment
 from ..extensions import db
-from ..timeutils import business_timezone, local_midnight_to_utc_naive, utc_naive_to_local
+from ..timeutils import request_period_bounds, business_timezone, local_midnight_to_utc_naive, utc_naive_to_local
 from .service import FinancialEngine, money
 
 financial_bp = Blueprint("financial", __name__, url_prefix="/financial")
 
 
 def period_bounds(business):
-    start_text = request.args.get("start", "").strip()
-    end_text = request.args.get("end", "").strip()
-    zone = business_timezone(business)
-    today = datetime.now(zone).date()
-    if start_text:
-        try:
-            start_date = datetime.strptime(start_text, "%Y-%m-%d").date()
-        except ValueError:
-            abort(400)
-    else:
-        start_date = today.replace(day=1)
-    if end_text:
-        try:
-            end_date = datetime.strptime(end_text, "%Y-%m-%d").date() + timedelta(days=1)
-        except ValueError:
-            abort(400)
-    else:
-        end_date = (today.replace(day=28) + timedelta(days=4)).replace(day=1)
-    if end_date <= start_date:
-        abort(400)
-    return (
-        local_midnight_to_utc_naive(start_date, zone),
-        local_midnight_to_utc_naive(end_date, zone),
-        start_date,
-        end_date,
-        zone,
-    )
+    return request_period_bounds(business)
 
 
 @financial_bp.route("/")

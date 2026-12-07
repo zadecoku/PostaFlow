@@ -40,6 +40,8 @@ class TestConfig:
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     SESSION_COOKIE_SECURE = False
+    # Keep product-import previews out of the real instance folder.
+    IMPORT_PREVIEW_FOLDER = tempfile.mkdtemp(prefix="postaflow-test-previews-")
 
 
 @pytest.fixture
@@ -273,6 +275,7 @@ def test_authenticated_registration_post_does_not_create_account(client, app):
         existing_businesses = Business.query.count()
         existing_users = User.query.count()
     response = client.post("/auth/register", data={
+        "accept_terms": "yes",
         "name": "Unexpected User",
         "email": "unexpected@example.test",
         "password": "password123",
@@ -289,11 +292,17 @@ def test_logout_clears_session_and_protected_routes(client):
     login(client)
     with client.session_transaction() as session:
         assert session.get("_user_id") == "1"
-    response = client.get("/auth/logout")
+    # Phase 6.5: logout is POST-only (CSRF-protected) and clears the whole session.
+    assert client.get("/auth/logout").status_code == 405
+    with client.session_transaction() as session:
+        assert session.get("_user_id") == "1"
+        session["product_import_preview"] = {"token": "x"}
+    response = client.post("/auth/logout")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/")
     with client.session_transaction() as session:
         assert "_user_id" not in session
+        assert "product_import_preview" not in session
     for path in ("/dashboard/", "/financial/", "/reports/"):
         protected = client.get(path)
         assert protected.status_code == 302
@@ -451,6 +460,7 @@ def test_inactive_membership_and_account_sessions_lose_access(client, app):
 
 def test_registration_starts_fourteen_day_starter_trial(client, app):
     response = client.post("/auth/register", data={
+        "accept_terms": "yes",
         "name": "Trial Owner",
         "email": "trial-owner@test.local",
         "password": "password123",
@@ -550,9 +560,16 @@ def test_team_invitation_creates_account_and_switches_to_authorized_workspace(cl
     invitation_page = recipient_client.get(invitation_path)
     assert invitation_page.status_code == 200
     assert "Test 1" in invitation_page.text
-    accepted = recipient_client.post(invitation_path, data={
+    # Phase 6.5 password policy (approved): new passwords need 10+ characters,
+    # a letter and a digit. A password without a digit is refused.
+    weak = recipient_client.post(invitation_path, data={
         "name": "New Employee",
         "password": "employee-password",
+    })
+    assert weak.status_code == 200
+    accepted = recipient_client.post(invitation_path, data={
+        "name": "New Employee",
+        "password": "employee-password-1",
     })
     assert accepted.status_code == 302
     assert accepted.headers["Location"].endswith("/dashboard/")
@@ -1125,8 +1142,14 @@ def test_existing_pages_and_order_workflow(client, app):
     assert client.post(f"/orders/{order_id}/status", data={"status": "shipped"}).status_code == 302
     assert client.post(f"/orders/{order_id}/status", data={"status": "delivered"}).status_code == 302
     assert client.post(f"/orders/{order_id}/status", data={"status": "returned"}).status_code == 302
+    # Phase 6.5 rule change (approved): marking an order "returned" no longer
+    # restocks. Shipping consumed 2 of 3 units; stock comes back only through the
+    # Returns module after physical receipt and restock approval.
     with app.app_context():
-        assert db.session.get(Product, product_id).stock_quantity == 3
+        product = db.session.get(Product, product_id)
+        assert product.stock_quantity == 1
+        assert product.reserved_quantity == 0
+        assert db.session.get(Order, order_id).status == "returned"
 
 
 def test_cross_tenant_product_is_hidden(app, client):
@@ -1174,6 +1197,7 @@ def test_dashboard_metrics_exclude_other_tenants(app, client):
 
 def test_registration_creates_business(client):
     response = client.post("/auth/register", data={
+        "accept_terms": "yes",
         "name": "New Owner",
         "email": "new@test.local",
         "password": "password123",
@@ -1511,6 +1535,7 @@ def test_expired_subscription_and_suspended_business_block_creation(client, app)
 
 def test_email_verification_and_token_reuse(client, app):
     response = client.post("/auth/register", data={
+        "accept_terms": "yes",
         "name": "Verified Owner",
         "email": "verified@test.local",
         "password": "password123",
@@ -2365,6 +2390,7 @@ def test_fresh_and_existing_database_migrations(app):
                 "product_categories", "suppliers", "product_variants",
                 "order_activity", "notifications", "notification_preferences",
                 "email_outbox", "support_tickets", "support_ticket_messages",
+                "legal_acceptances", "data_requests",
             }
             present = {
                 row[0] for row in connection.execute(
@@ -2374,7 +2400,7 @@ def test_fresh_and_existing_database_migrations(app):
             assert required.issubset(present)
             assert connection.execute(
                 "select version_num from alembic_version"
-            ).fetchone()[0] == "8b2f4d6a1c90"
+            ).fetchone()[0] == "5e7c9a2b4d18"
             assert connection.execute("select count(*) from permissions").fetchone()[0] == 25
             assert connection.execute("select count(*) from subscription_plans").fetchone()[0] == 5
             assert connection.execute(
@@ -2388,6 +2414,7 @@ def test_fresh_and_existing_database_migrations(app):
                 row[1] for row in connection.execute("pragma table_info(business_memberships)")
             }
             assert "platform_admin" in user_columns
+            assert "session_version" in user_columns
             assert "active" in membership_columns
             settings_columns = {
                 row[1] for row in connection.execute("pragma table_info(business_settings)")
@@ -2432,11 +2459,16 @@ def test_fresh_and_existing_database_migrations(app):
             ).fetchone()[0] == "Synthetic Migration Tenant"
             assert connection.execute(
                 "select version_num from alembic_version"
-            ).fetchone()[0] == "8b2f4d6a1c90"
+            ).fetchone()[0] == "5e7c9a2b4d18"
             assert connection.execute(
                 "select platform_admin from users where email = ?",
                 ("owner@migration.test",),
             ).fetchone()[0] == 0
+            assert connection.execute(
+                "select session_version from users where email = ?",
+                ("owner@migration.test",),
+            ).fetchone()[0] == 0
+            assert connection.execute("select count(*) from legal_acceptances").fetchone()[0] == 0
             assert connection.execute(
                 "select active from business_memberships where user_id = ?",
                 (user_id,),

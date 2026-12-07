@@ -4,12 +4,13 @@ from flask import Blueprint, g, render_template, request
 from flask_login import login_required
 from sqlalchemy import func
 from ..extensions import db
-from ..models import Order, Product, Shipment, CourierSettlement, Courier, ReturnRecord
+from ..models import Order, Shipment, CourierSettlement, Courier, ReturnRecord
 from ..tenant import current_business, require_permission
 from ..financial.service import FinancialEngine
 from ..timeutils import business_timezone
 from ..notification_service import maybe_scan
 from ..onboarding_service import checklist
+from ..inventory_service import low_stock_items
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
@@ -69,11 +70,9 @@ def index():
     previous_delivered = base.filter_by(status="delivered").filter(
         Order.created_at >= previous_month_start, Order.created_at < previous_period_end
     ).count()
-    low_stock = Product.query.filter(
-        Product.business_id == business.id,
-        Product.stock_quantity <= Product.minimum_stock,
-        Product.active.is_(True),
-    ).count()
+    # Same rule as the products page and notifications: available stock
+    # (physical - reserved) per active variant, counted per product.
+    low_stock = len({item["product"].id for item in low_stock_items(business.id)})
     recent = base.order_by(Order.created_at.desc()).limit(8).all()
 
     chart_days = (today_local.date() - chart_start_local.date()).days + 1

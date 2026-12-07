@@ -231,7 +231,7 @@ ARTICLES = [
         "keywords": "fjalekalim siguri rivendos harrova verifikim email hyrje llogari",
         "sections": [
             ("Fjalëkalimi", [
-                "Fjalëkalimi mund të ndryshohet nga menyja e profilit. Fjalëkalimi i ri duhet të ketë të paktën 12 karaktere; pas ndryshimit dilni nga llogaria dhe hyni përsëri me fjalëkalimin e ri.",
+                "Fjalëkalimi mund të ndryshohet nga menyja e profilit. Fjalëkalimi i ri duhet të ketë të paktën 12 karaktere, të paktën një shkronjë dhe një numër. Pas ndryshimit mbyllen të gjitha seancat e hapura, edhe në pajisje të tjera; hyni përsëri me fjalëkalimin e ri.",
                 "Nëse e keni harruar fjalëkalimin, përdorni “Harrova fjalëkalimin” në faqen e hyrjes. Lidhja e rivendosjes është njëpërdorimshe dhe skadon shpejt.",
                 "Përpjekjet e shumta të dështuara për hyrje kufizohen përkohësisht.",
             ]),

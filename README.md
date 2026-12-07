@@ -100,6 +100,15 @@ Platform-administrator access is provisioned only through the local development 
 
 See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) for verified scope and remaining work. Production deployment is not enabled.
 
+## Phase 6.5 final verification and commercial readiness
+
+- Order status changes run through one service; shipment status keeps orders in sync; returned orders restock only through approved returns.
+- Bulk courier assignment (`/shipments/bulk`) and batch packing list (`/orders/packing-list`) from the orders list bulk actions.
+- Security headers with CSP nonce, POST-only logout, session invalidation after password changes, request size limit, rate limits and Albanian error pages.
+- Registration requires accepting the (draft) legal documents; acceptance is stored per document version.
+- "Privatësia dhe të dhënat" (profile menu): own-account JSON export and access/deletion/closure requests, handled by platform admins at `/platform-admin/data-requests`. No data is deleted.
+- Operations: `GET /healthz`, `python -m flask --app run.py backup-db`, and `docs/OPERATIONS.md` (environment, scheduled jobs, backup/restore, limits).
+
 ## Financial formulas
 
 - Gross sales: delivered order item quantity multiplied by historical item selling-price snapshots.

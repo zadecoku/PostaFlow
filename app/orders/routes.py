@@ -19,9 +19,11 @@ from ..models import (
     Order, OrderItem, Customer, Product, ProductVariant, InventoryMovement,
     BusinessSubscription, OrderActivity, Shipment, ReturnRecord, Courier,
 )
+from ..export_utils import pdf_font_name, safe_row
 from ..tenant import current_business, require_permission
 from ..subscriptions.service import enforce_quota
-from ..inventory_service import reserve, release, fulfill, adjust
+from ..inventory_service import reserve, release, adjust
+from ..order_status_service import VALID_TRANSITIONS, OrderTransitionError, transition
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/orders")
 
@@ -76,16 +78,6 @@ def new_order_number(business_id):
     candidate = f"PF-{base}-{secrets.token_hex(8).upper()}"
     return candidate
 
-VALID_TRANSITIONS = {
-    "new": {"confirmed", "cancelled"},
-    "confirmed": {"preparing", "cancelled"},
-    "preparing": {"ready", "cancelled"},
-    "ready": {"shipped", "cancelled"},
-    "shipped": {"delivered", "returned"},
-    "delivered": {"returned"},
-    "returned": set(),
-    "cancelled": set(),
-}
 
 
 @orders_bp.route("/")
@@ -594,6 +586,32 @@ def print_html(order_id):
     return render_template("orders/print.html", order=order, packing=False)
 
 
+@orders_bp.route("/packing-list")
+@login_required
+def packing_list():
+    """Printable packing list for several orders (one section per order)."""
+    require_permission("view_orders")
+    business = current_business()
+    ids = [int(value) for value in request.args.getlist("order_id") if str(value).isdigit()][:100]
+    orders = Order.query.filter(Order.business_id == business.id, Order.id.in_(ids)).order_by(
+        Order.created_at
+    ).all() if ids else []
+    if not orders:
+        flash("Zgjidhni të paktën një porosi për listën e paketimit.", "error")
+        return redirect(url_for("orders.index"))
+    totals = {}
+    for order in orders:
+        for item in order.items:
+            key = (item.sku_snapshot or item.product.sku or "", item.product_name_snapshot or item.product.name,
+                   item.variant_attributes_snapshot or "")
+            totals[key] = totals.get(key, 0) + item.quantity
+    pick_totals = [
+        {"sku": sku, "name": name, "variant": variant, "quantity": quantity}
+        for (sku, name, variant), quantity in sorted(totals.items(), key=lambda pair: (pair[0][1], pair[0][2]))
+    ]
+    return render_template("orders/packing_list.html", orders=orders, pick_totals=pick_totals)
+
+
 @orders_bp.route("/<int:order_id>/packing")
 @login_required
 def packing_slip(order_id):
@@ -616,12 +634,7 @@ def print_pdf(order_id):
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=A4, rightMargin=32, leftMargin=32, topMargin=38, bottomMargin=38)
     styles = getSampleStyleSheet()
-    font_name = "Helvetica"
-    try:
-        pdfmetrics.registerFont(TTFont("AlbanianSans", r"C:\Windows\Fonts\arial.ttf"))
-        font_name = "AlbanianSans"
-    except Exception:
-        pass
+    font_name = pdf_font_name()
     for name in ("Title", "Heading1", "Heading2", "Normal"):
         styles[name].fontName = font_name
     story = [
@@ -682,10 +695,19 @@ def restore(order_id):
 @orders_bp.route("/bulk", methods=["POST"])
 @login_required
 def bulk():
-    require_permission("edit_orders")
-    business = current_business()
     action = request.form.get("action", "")
     ids = request.form.getlist("order_id")
+    # Read-only / shipment actions hand over to their own screens, which check
+    # their own permissions (view_orders / manage_shipments).
+    if action in {"packing_list", "assign_courier"}:
+        if not ids:
+            flash("Zgjidhni të paktën një porosi.", "error")
+            return redirect(url_for("orders.index"))
+        clean_ids = [value for value in ids if str(value).isdigit()][:100]
+        target = "orders.packing_list" if action == "packing_list" else "shipments.bulk"
+        return redirect(url_for(target, order_id=clean_ids))
+    require_permission("edit_orders")
+    business = current_business()
     success = 0
     rejected = []
     if not ids:
@@ -714,21 +736,14 @@ def bulk():
             if new_status not in VALID_TRANSITIONS.get(order.status, set()):
                 rejected.append(f"{order.order_number}: kalim statusi i palejuar")
                 continue
-            previous_status = order.status
-            if new_status == "cancelled" and order.status in {"new", "confirmed", "preparing", "ready"}:
-                for item in order.items:
-                    release(
-                        business.id, item.product_id, item.quantity, current_user.id,
-                        "order", order.id, variant_id=item.variant_id,
-                    )
-            if new_status == "shipped":
-                for item in order.items:
-                    fulfill(
-                        business.id, item.product_id, item.quantity, current_user.id,
-                        "order", order.id, variant_id=item.variant_id,
-                    )
-            order.status = new_status
-            record_activity(order, "status_changed", previous_status, new_status)
+            savepoint = db.session.begin_nested()
+            try:
+                transition(order, new_status, current_user.id)
+                savepoint.commit()
+            except OrderTransitionError as exc:
+                savepoint.rollback()
+                rejected.append(f"{order.order_number}: {exc}")
+                continue
             success += 1
         else:
             rejected.append(f"{order.order_number}: veprim i pavlefshëm")
@@ -754,7 +769,7 @@ def bulk_export_csv():
     writer = csv.writer(output)
     writer.writerow(["Referenca", "Klienti", "Data", "Burimi", "Statusi", "Pagesa", "Totali", "Valuta"])
     for order in query.all():
-        writer.writerow([
+        writer.writerow(safe_row([
             order.order_number,
             order.customer.name,
             order.created_at.strftime("%Y-%m-%d %H:%M"),
@@ -763,7 +778,7 @@ def bulk_export_csv():
             order.payment_status,
             str(order.total),
             business.currency,
-        ])
+        ]))
     return Response(output.getvalue(), mimetype="text/csv", headers={
         "Content-Disposition": "attachment; filename=porosite.csv",
     })
@@ -778,36 +793,12 @@ def update_status(order_id):
     if not order or order.business_id != business.id:
         abort(404)
     new_status = request.form.get("status")
-    if new_status not in VALID_TRANSITIONS.get(order.status, set()):
-        flash("Kalimi i statusit nuk është i autorizuar.", "error")
+    try:
+        transition(order, new_status, current_user.id)
+    except OrderTransitionError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
         return redirect(url_for("orders.index"))
-    previous_status = order.status
-    if new_status == "cancelled" and order.status in {"new", "confirmed", "preparing", "ready"}:
-        for item in order.items:
-            release(
-                business.id, item.product_id, item.quantity, current_user.id,
-                "order", order.id,
-                variant_id=item.variant_id,
-            )
-    if new_status == "shipped":
-        for item in order.items:
-            fulfill(
-                business.id, item.product_id, item.quantity, current_user.id,
-                "order", order.id,
-                variant_id=item.variant_id,
-            )
-    if new_status == "returned":
-        for item in order.items:
-            adjust(
-                business.id, item.product_id, item.quantity, 0, current_user.id,
-                "resellable_product_return", f"Kthim i produktit të shitshëm për {order.order_number}",
-                reference_type="order", reference_id=order.id,
-                variant_id=item.variant_id,
-            )
-    order.status = new_status
-    if new_status == "delivered":
-        order.payment_status = "collected"
-    record_activity(order, "status_changed", previous_status, new_status)
     db.session.commit()
     flash("Statusi i porosisë u përditësua.", "success")
     return redirect(url_for("orders.index"))

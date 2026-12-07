@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Privatësia dhe të dhënat — PostaFlow{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">LLOGARIA</span><h1>Privatësia dhe të dhënat</h1></div><a class="btn btn-secondary" href="{{ url_for('privacy.export_json') }}"><i data-lucide="download"></i> Shkarko të dhënat e llogarisë</a></div>
+<div class="legal-draft-banner" role="note"><strong>Kërkesat shqyrtohen manualisht.</strong> Politika e ruajtjes dhe fshirjes së të dhënave është ende në rishikim ligjor; asnjë e dhënë nuk fshihet automatikisht.</div>
+
+<section class="surface-card p-3 mb-3">
+  <h2>Dokumentet e pranuara</h2>
+  {% if pending %}<div class="alert alert-warning">Nuk keni pranuar versionin aktual të: {% for key in pending %}<a href="{{ url_for(documents[key].endpoint) }}">{{ documents[key].title }}</a>{{ ", " if not loop.last }}{% endfor %}.</div>{% endif %}
+  <div class="table-responsive"><table class="table data-table"><thead><tr><th>Dokumenti</th><th>Versioni</th><th>Pranuar më</th></tr></thead><tbody>
+  {% for row in acceptances %}<tr><td>{{ documents[row.document].title if row.document in documents else row.document }}</td><td><code>{{ row.version }}</code></td><td>{{ row.accepted_at|sqdate(True) }}</td></tr>
+  {% else %}<tr><td colspan="3"><div class="empty-state"><strong>Nuk ka pranime të regjistruara.</strong><p>Llogaritë e krijuara para regjistrimit të pranimeve nuk kanë histori.</p></div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="surface-card p-3 mb-3">
+  <h2>Kërkesë për të dhënat</h2>
+  <form method="post" class="row g-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-4"><label class="form-label" for="requestType">Lloji i kërkesës</label><select id="requestType" class="form-control" name="request_type" required><option value="">Zgjidhni</option>{% for key, label in request_types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-8"><label class="form-label" for="requestDetails">Detaje (opsionale)</label><textarea id="requestDetails" class="form-control" name="details" rows="2" maxlength="2000"></textarea></div>
+    <div class="col-12"><button class="btn btn-primary" data-once>Dërgo kërkesën</button></div>
+  </form>
+</section>
+
+<section class="surface-card table-card">
+  <div class="table-responsive"><table class="table data-table"><thead><tr><th>Lloji</th><th>Statusi</th><th>Dërguar më</th><th>Përgjigjja</th></tr></thead><tbody>
+  {% for item in data_requests %}<tr><td>{{ request_types.get(item.request_type, item.request_type) }}</td><td>{{ request_statuses.get(item.status, item.status) }}</td><td>{{ item.created_at|sqdate(True) }}</td><td>{{ item.resolution_note or '—' }}</td></tr>
+  {% else %}<tr><td colspan="4"><div class="empty-state"><strong>Nuk keni dërguar kërkesa.</strong></div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

@@ -12,6 +12,7 @@ from .models import (
     ReturnRecord,
     Shipment,
 )
+from .financial.service import FinancialEngine
 
 
 ZERO = Decimal("0").quantize(Decimal("0.01"))
@@ -35,6 +36,25 @@ class ReportingService:
         if end:
             query = query.filter(Order.created_at < end)
         return query.order_by(Order.created_at.asc()).all()
+
+    def delivered_sales(self, start=None, end=None):
+        """One row per delivered order in the period (newest first).
+
+        Same population as sales_summary and FinancialEngine: delivered orders
+        by creation time. Used by the sales CSV/XLSX/PDF exports.
+        """
+        rows = []
+        for order in reversed(self.delivered_orders(start, end)):
+            rows.append({
+                "order_number": order.order_number,
+                "created_at": order.created_at,
+                "customer_name": order.customer.name,
+                "city": order.customer.city,
+                "source": order.source,
+                "total": money(order.total),
+                "discount": money(order.discount),
+            })
+        return rows
 
     def sales_summary(self, start=None, end=None):
         delivered = self.delivered_orders(start, end)
@@ -236,10 +256,13 @@ class ReportingService:
             CourierSettlement.business_id == self.business_id,
             CourierSettlement.discrepancy_amount > 0,
         )
+        # Same period rule as FinancialEngine.outstanding_courier_payments:
+        # the settlement's local calendar date.
+        engine = FinancialEngine(self.business_id)
         if start:
-            query = query.filter(CourierSettlement.created_at >= start)
+            query = query.filter(CourierSettlement.settlement_date >= engine._local_date(start))
         if end:
-            query = query.filter(CourierSettlement.created_at < end)
+            query = query.filter(CourierSettlement.settlement_date < engine._local_date(end))
         settlements = query.order_by(CourierSettlement.settlement_date.desc()).all()
         return [
             {
