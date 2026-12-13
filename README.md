@@ -2,33 +2,107 @@
 
 PostaFlow is a multi-tenant Flask SaaS MVP for Albanian businesses managing orders, customers, products, inventory, and profitability.
 
+## Requirements
+
+- Git
+- Python 3.14 (tested with 3.14.3; the Docker image also uses Python 3.14)
+- Internet access in the browser: Bootstrap, Chart.js, Lucide and the fonts load from CDNs
+
+No database server is needed. Local development uses SQLite, and each developer has their own database file in `instance/`, which Git ignores.
+
 ## Local setup
 
+The commands are for Windows PowerShell; macOS/Linux differences are listed below. Run everything from the repository folder.
+
+**1. Clone the repository.** Replace `<REPOSITORY_URL>` with the address shown on the GitHub repository page.
+
 ```powershell
-cd C:\Users\Personal\Desktop\PostaFlow
+git clone <REPOSITORY_URL> PostaFlow
+cd PostaFlow
+```
+
+**2. Create and activate a virtual environment.**
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks the activation script, run `Set-ExecutionPolicy -Scope Process RemoteSigned` in the same terminal and try again.
+
+**3. Install the dependencies.**
+
+```powershell
 python -m pip install -r requirements.txt
+```
+
+**4. Create your local configuration.**
+
+```powershell
 Copy-Item .env.example .env
-$env:DEMO_MODE = "true"
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Open `.env` and replace the `SECRET_KEY` placeholder with the generated value. The other defaults suit local development. Never commit or share `.env`, and leave `DEMO_MODE=false` in it (see step 6).
+
+**5. Create the database.** This creates `instance/postaflow.db` with the current schema.
+
+```powershell
 python -m flask --app run.py db upgrade
+```
+
+**6. Add demo data (optional).** Turn on `DEMO_MODE` for this command only, then remove it:
+
+```powershell
+$env:DEMO_MODE = "true"
 python scripts\seed.py
+Remove-Item Env:DEMO_MODE
+```
+
+`DEMO_MODE` is only needed while seeding. If it stays on, in the terminal or in `.env`, the production-configuration test fails, because production settings correctly refuse demo mode.
+
+**7. Start the application.**
+
+```powershell
 python run.py
 ```
 
 Open `http://127.0.0.1:5000`.
 
-Email and recovery configuration is documented in `.env.example`. SMTP variables may remain empty for development previews; real providers are not activated. `APP_ENV=production` blocks development email previews.
+### macOS/Linux differences
 
-Demo account: `demo@postaflow.local` / `demo1234`
+```bash
+source .venv/bin/activate              # step 2
+cp .env.example .env                   # step 4
+DEMO_MODE=true python scripts/seed.py  # step 6: applies to this command only
+```
+
+### Demo account (local development only)
+
+`demo@postaflow.local` / `demo1234`
+
+These credentials are public to everyone with access to this repository. Use them only with a local demo database. Never run the demo seed on, or create this account in, a shared, pilot or production environment.
+
 Demo seeding is opt-in and only creates or extends its dedicated fictional account. It inserts missing sample records without changing existing businesses or demo records.
 When demo seeding runs in development, it idempotently ensures the dedicated demo business has a trial subscription. Re-running the seed does not create duplicate subscriptions or extend an existing valid trial.
+
+### Email
+
+Email and recovery configuration is documented in `.env.example`. SMTP variables may remain empty for development previews; real providers are not activated. `APP_ENV=production` blocks development email previews.
 
 ## Tests
 
 ```powershell
 python -m pytest -q
 ```
+
+The full suite has 158 tests and takes about three minutes. The tests use their own databases, not `instance/postaflow.db`. One known exception to their isolation: a logo test leaves a small image in `instance/uploads/` (AUD-75-05).
+
+If `test_production_refuses_insecure_notification_email_base_url` fails with "Demo mode must remain disabled in production", `DEMO_MODE` is still on. Remove it as shown in step 6.
+
+## Working together
+
+Branching, pull request, migration and data rules are in [HANDOVER.md](HANDOVER.md#collaboration-conventions), along with the audit summary and the current roadmap. Read it before making changes.
 
 ## Database migrations
 

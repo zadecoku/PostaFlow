@@ -2,24 +2,59 @@
 .env
 .env.*
 !.env.example
+.envrc
+/secrets/
+*credentials*.json
+client_secret*.json
+service-account*.json
+
+# Private keys and certificates
 *.pem
 *.key
+*.pfx
+*.p12
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
 
-# Database and backups
+# Databases and dumps
 instance/
 *.db
 *.sqlite
 *.sqlite3
 *.db-wal
 *.db-shm
+*.db-journal
+*.sql
+*.sql.gz
+*.dump
+
+# Backups and archives
 *.bak
+*.backup
+/backup/
 backups/
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# User uploads (the application stores them in instance/uploads/)
+/uploads/
 
 # Python
 *.pyc
 *.pyo
 __pycache__/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .venv/
 venv/
 env/
@@ -37,12 +72,23 @@ htmlcov/
 # Logs and temporary files
 *.log
 *.tmp
+*.swp
+*~
 temp/
 tmp/
 
 # IDE settings
 .vscode/
 .idea/
+*.code-workspace
+
+# Local Claude configuration (may contain private paths and permissions)
+.claude/
+CLAUDE.local.md
+
+# Machine-specific configuration
+docker-compose.override.yml
+compose.override.yml
 
 # Operating system
 .DS_Store

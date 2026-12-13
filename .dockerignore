@@ -1,0 +1,88 @@
+# Keeps private data and development files out of the Docker build context.
+# Patterns are relative to this folder; "**/" matches at any depth.
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+**/.envrc
+secrets/
+**/*credentials*.json
+**/client_secret*.json
+**/service-account*.json
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.crt
+**/*.cer
+**/*.der
+**/*.jks
+**/*.keystore
+**/id_rsa*
+**/id_ed25519*
+
+# Databases, dumps, backups and user uploads
+instance/
+uploads/
+backup/
+**/backups/
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite3
+**/*.sql
+**/*.sql.gz
+**/*.dump
+**/*.bak
+**/*.backup
+**/*.zip
+**/*.7z
+**/*.rar
+**/*.tar
+**/*.tar.gz
+**/*.tgz
+
+# Git metadata
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Virtual environments and Python caches
+**/.venv/
+**/venv/
+**/env/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage
+**/.coverage.*
+**/htmlcov/
+**/*.egg-info/
+build/
+dist/
+
+# Local configuration
+.vscode/
+.idea/
+**/*.code-workspace
+.claude/
+**/CLAUDE.local.md
+docker-compose*.yml
+compose*.yml
+Dockerfile
+.dockerignore
+
+# Logs, temporary and operating system files
+**/*.log
+**/*.tmp
+**/*.swp
+**/*~
+**/temp/
+**/tmp/
+**/.DS_Store
+**/Thumbs.db
+**/Desktop.ini
