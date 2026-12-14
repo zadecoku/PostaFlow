@@ -72,6 +72,18 @@ Sipas [dokumentit të dorëzimit](../HANDOVER.md#known-limitations), pagesat e a
 
 **Kufijtë e kontrollit.** Përdorëm klientin e testimit të Flask. Nuk kontrolluam pamjen në shfletues, Docker, PostgreSQL, ngarkesën me shumë përdorues apo shërbime të jashtme. Të gjitha ndryshimet mbetën lokale.
 
+### 14 dhjetor 2026 · Hapja e aplikacionit për provë në shfletues
+
+**Qëllimi.** Të mundësojmë eksplorimin e ndërfaqes në kompjuterin lokal, në degën `codex/project-overview`.
+
+| Veprimtaria | Rezultati |
+| --- | --- |
+| Përgatitja e mjedisit lokal | Instaluam Python 3.14.3, paketat e projektit dhe `tzdata` për Windows. Verifikuam leximin e zonës `Europe/Tirane`. Konfigurimi dhe mjedisi lokal përjashtohen nga Git. |
+| Përgatitja e të dhënave | Zbatuam 14 migrimet në bazën e re `instance/postaflow-demo.db`. Shtuam 8 klientë, 8 produkte dhe 30 porosi fiktive. Aktivizuam `DEMO_MODE` vetëm gjatë krijimit të tyre. |
+| Hapja në shfletues | Nisëm serverin vetëm në `127.0.0.1:5000`. Kontrolli `/healthz` dha `ok`. Hymë me llogarinë demonstrative dhe verifikuam që paneli i biznesit «Butiku Elegance» u shfaq në shqip. |
+
+E lamë panelin të hapur për eksplorim. Ndryshimet që bëhen gjatë provës ruhen në bazën lokale të demonstrimit. Në Git përditësuam vetëm këtë regjistër.
+
 ### Si do të vazhdojë regjistri
 
 Për çdo seancë të re do të shtojmë një hyrje me datën, degën dhe objektivin, veprimet e kryera, skedarët e ndryshuar, rezultatet e verifikimit dhe vendimet që mbeten për pronarin. Hyrjet e mëparshme do të ruhen që të mund të ndiqet ecuria e projektit.
