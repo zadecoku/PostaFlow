@@ -84,6 +84,12 @@ Sipas [dokumentit të dorëzimit](../HANDOVER.md#known-limitations), pagesat e a
 
 E lamë panelin të hapur për eksplorim. Ndryshimet që bëhen gjatë provës ruhen në bazën lokale të demonstrimit. Në Git përditësuam vetëm këtë regjistër.
 
+### 14 dhjetor 2026 · Organizimi i punës dhe i testimit
+
+Në degën `codex/project-overview` shqyrtuam si i merr paneli të dhënat e porosive, si i llogarit treguesit dhe si i paraqet në ekran. Përdorëm shembullin e tarifave të transportit nga prova e mëparshme për të dalluar një mospërputhje mes raporteve nga një problem në paraqitjen e tyre.
+
+**Roli ynë kryesor në PostaFlow është menaxhimi i projektit dhe testimi.** Për çdo problem do të dokumentojmë hapat për ta riprodhuar, rezultatin e pritur, rezultatin e vërejtur dhe ndikimin te biznesi. Kur një rregull kërkon vendim nga pronari, do ta shënojmë si çështje të hapur. Pas korrigjimit do të përsërisim provën. Në këtë seancë përditësuam vetëm raportin në projekt.
+
 ### Si do të vazhdojë regjistri
 
 Për çdo seancë të re do të shtojmë një hyrje me datën, degën dhe objektivin, veprimet e kryera, skedarët e ndryshuar, rezultatet e verifikimit dhe vendimet që mbeten për pronarin. Hyrjet e mëparshme do të ruhen që të mund të ndiqet ecuria e projektit.
